@@ -1,0 +1,19 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+  "name": "io.launchmynft/collections",
+  "title": "LaunchMyNFT",
+  "version": "1.0.0",
+  "description": "Search NFT collections and check live Solana mint prices, schedules and eligibility. Read-only.",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://launchmynft.io/mcp",
+      "supportedProtocolVersions": [
+        "2026-07-28",
+        "2025-11-25",
+        "2025-06-18",
+        "2025-03-26"
+      ]
+    }
+  ]
+}

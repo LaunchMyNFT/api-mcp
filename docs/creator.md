@@ -1,0 +1,151 @@
+# LaunchMyNFT Creator
+
+**Wallet sign-in required** · `https://launchmynft.io/mcp/agent` · Streamable HTTP with OAuth
+
+Connect once to use all 27 tools, including the three public reads. For public questions alone, use [LaunchMyNFT](../README.md#connect-an-mcp-client) without signing in.
+
+## Connect and control access
+
+1. Add the URL above to your MCP client. If it asks for a name, use **LaunchMyNFT Creator**. Start sign-in from that app. If the site says your wallet cannot connect, use the public server for public reads.
+2. Check the site domain, app, callback, network, creator address and separate agent address in the wallet message. Only continue if you initiated this connection. Never paste a private key, recovery phrase or OAuth token into chat.
+3. Ask for your collections. A connection can read all pages the wallet currently owns on this network, including received and hidden pages. It can see private content such as verified allowlists. Only connect an app you trust with this data.
+4. To stop access, open [Your agents](https://launchmynft.io/agents), sign in and open **Connected apps**. End the connection. Review agent approvals and collection delegations separately. Ending a connection leaves published files and on-chain activity in place.
+
+A client's prompt to allow a tool call controls that client. The website checks wallet identity and permissions separately. Connecting gives owner reads without per-collection approval, agent approval or funding. Existing management permissions can still apply. Confirm the intended scope and cost before a write.
+
+## Choose a creator wallet
+
+> List my connected creator wallets and show the connection code. Ask me which wallet to use before making changes.
+
+1. Call `list_creator_wallets` to see the authorized addresses and the connection code.
+2. To add a wallet you control, sign in with the primary wallet on [Agents](https://launchmynft.io/agents). Select **Your agents → Show**, then **Connected apps → Show**. Find the app with the matching code and choose **Add wallet**.
+3. Stay in that tab. Switch wallets, check the app, primary wallet, network, agent and connection, then sign with the additional wallet. The request expires within ten minutes. You can link nine additional wallets.
+4. List wallets again. Call `switch_creator_wallet` with the full `creatorWallet` address the user chose. Include its returned `walletRef` in every creator call, including the examples below. If your client has cached an older list of tools, refresh it first.
+
+**Every chat using the connection can access every linked wallet.** The selection applies to the calls in that chat. Each creator keeps separate approvals, delegations, balance and agent. Before a change, check `agent_status.owner` and confirm the intended address and action with the creator.
+
+Either wallet can remove the link under **Connected apps**. The primary can end the whole connection. After unlinking, old references and upload links for the removed wallet stop working. Select a remaining wallet explicitly even if only one remains. Connections that never added a wallet still work without a selection. Public reads never require one.
+
+## Read your collections
+
+> List my collections, including received and hidden ones. Show mint counts and supply, and tell me which counts are unknown. Don't change anything.
+
+Start with `list_my_collections`. For every page, keep `data` and pass `nextCursor` as `cursor` until it is null. Continue even if a page is empty. A call checks up to 20 records by default or 50 with `{"limit":50}`. If you reconnect, restart pagination. The public search cap of 200 does not apply.
+
+- Direct page → pass `id` as `collectionId`.
+- Received page → pass `readId` as `collectionId` for owner reads. Management requires a direct page.
+- Counts can lag the chain. Null means unknown. Pages transferred away, deleted pages and pages you only manage for someone else are excluded.
+
+Tool arguments below are examples for a connected app. Replace placeholders with the result of the preceding step. No `owner` argument is needed for creator tools.
+
+| Tool | Example arguments | Use |
+| --- | --- | --- |
+| `list_my_collections` | `{"limit":20}` | Find a page and the right identifier for it |
+| `read_collection` | `{"collectionId":"<id-or-readId>","what":"sale"}` | Read the sale or one section of the collection |
+| `get_phase_allowlists` | `{"collectionId":"<id-or-readId>","wallet":"<address>"}` | Check one address across the collection's Solana phases |
+| `owner_request` | `{"id":"<request-id>"}` | Check the status of a request to the creator |
+| `request_custom_url` | `{"collectionId":"<id-or-readId>"}` | Omit `url` to check status with the creator's machine permissions. Supplying `url` submits a change |
+
+For `read_collection`, choose one of `sale`, `page`, `delegates`, `hashList`, `holders`, `unminted`, `bounties`, `traitShop`, `packs` or `connections`. Use `page` for paginated sections. Unminted previews can reveal unpublished metadata and require the creator's own preview rights.
+
+The creator endpoint also offers `search_collections`, `get_collection` and `get_sale_phases` under the [public visibility rules](public-api.md). Use these for public data. The public `owner` filter accepts a wallet address.
+
+## Check a whitelist
+
+> For my collection, which wallets are listed in each sale phase? Report missing lists separately. Explain the rule for phases without a list.
+
+Find the page with `list_my_collections`, then go directly to `get_phase_allowlists`. A public phase describes who can mint and omits the addresses. Avoid sharing an entire list when you only need one membership check.
+
+| Status | What to report |
+| --- | --- |
+| `verified` | The stored addresses match the on-chain Merkle root. Show the count and the requested membership or addresses |
+| `rule-only` | Explain the rule. There is no fixed address list for this phase |
+| `missing` | Membership is unknown because the saved list is unavailable |
+| `out-of-sync` | Membership is unknown because the saved list could not be verified against the live phase |
+
+For a full list omit `wallet`. Follow `nextCursor` with the same collection ID, grouping by on-chain phase index. A page holds up to 50 addresses across phases. The count is for the entire phase, so avoid summing it across pages. Restart if the schedule changes. For a single address, send `wallet` without a cursor and read `listed` on verified phases. Eligibility can also depend on time, limits and other checks.
+
+## Launch and manage
+
+Start with `agent_status`. Verify the agent address and approval status. Page permissions and on-chain authority can differ. Check the specific action before proceeding.
+
+### If an edit is blocked
+
+If the site says “This wallet cannot edit this collection” before signing, check `agent_status` and use `read_collection` with `what` set to `delegates`. For an existing mint machine owned directly by the creator, offer `join_collection` when delegation is missing.
+
+1. If approval is missing, give the creator the `approveLink` from `agent_status` and check again.
+2. Explain that delegation grants ongoing management beyond this edit and may cost the creator SOL. Ask before requesting it.
+3. With consent, call `join_collection` once with the same `collectionId`. Give the creator the returned `link` to review. Keep the request `id`.
+4. Use `owner_request` with that `id`. Wait for `done`, recheck the collection and confirm the change with the creator before retrying.
+
+For a signing service refusal, stop and contact LaunchMyNFT. Leave approval and delegation alone. If a transaction was already signed, check its outcome before making another change.
+
+### Manage one sale phase at a time
+
+Read the sale with `read_collection` and `what` set to `sale`. Confirm the target name, price, dates, access rules and limits before making a change. Other phases stay in place. For regular sales, omit `currency` to keep the existing payment token on an edit. When switching currency, give the agreed price in the new currency. To switch back to SOL, set `currency` to `""`. Confirm the amount to burn per mint when adding a token gate or switching burn tokens. A free public phase can remain open alongside a paid wallet list.
+
+For pack collections, check the pack entry prices with `read_collection` and `what` set to `packs`. The sale shows `packCurrency` and `discountPercent`. For SOL packs, set the agreed whole discount with the percent sign, such as `"price": "25%"`. Use `0%` for full price or `100%` for free. Omit `currency` for packs. Token packs have no phase discount.
+
+For example, to add a wallet-list phase to a regular sale starting now, use `add_phase` with the following arguments. Replace the placeholders and agree on the price and limit first.
+
+```json
+{
+  "collectionId": "<id>",
+  "name": "Early",
+  "kind": "wallet",
+  "list": ["<wallet>"],
+  "price": "1",
+  "limit": "2"
+}
+```
+
+New phases default to public. When creating a list or switching to a different type of list, include both `kind` and `list`. Give limits as whole numbers in strings. Wallet-list phases require a limit per listed wallet. Holder phases require a limit per NFT held. Confirm and supply a new limit when changing to or from holder access. Zero prevents minting. Read back the sale and use `get_phase_allowlists` to verify wallet lists.
+
+To open a new launch, use `edit_phase` on the closed `Public` phase. Giving the placeholder a price opens it immediately unless you also supply a future start. Refresh your client's tool list if it still shows a whole-schedule tool.
+
+### Who pays for fees and rent?
+
+When `agent_status` reports active sponsorship, the site can pay for eligible launches, phase edits, referrals, freezing, unfreezing, reveals and lookup tables. The agent wallet can stay empty. The reported limits are daily caps. Remaining funds can be lower. Sponsorship leaves owner approvals and signing permissions in place.
+
+If sponsorship is configured but unavailable, the hosted connector stops before charging the agent wallet for that step. Check which earlier steps completed before retrying. If sponsorship is absent, verify the expected fees and rent with the creator before funding the agent wallet.
+
+Buyers still pay for mints. The creator signs and pays for adding an NFT. Withdrawals and bounty rewards are outside sponsorship.
+
+### Management tools
+
+| Goal | Tool | What to check |
+| --- | --- | --- |
+| Check approval | `agent_status` | Wallet, balance, approval state and expiry |
+| Manage an existing page | `join_collection` | Let the creator review and sign the delegation |
+| Ask the creator | `ask_owner` | Explain the action and check the returned ID with `owner_request` |
+| Choose artwork | `request_upload` | Give the private, time-limited upload link only to the creator. Uploaded files become public on IPFS |
+| Get the launch inputs | `upload_status` | Use the original upload ID on the same connection. Wait for `ready` |
+| Launch a Core collection | `launch_collection` | Review supply, order, pricing plan, royalties, recipients and expected spend. The sale starts closed |
+| Add a phase | `add_phase` | Supply a new name and a price. Other sale phases keep their settings |
+| Edit a phase | `edit_phase` | Give the exact name and only the fields to change. A supplied wallet list replaces the entire list for that phase |
+| Remove a phase | `delete_phase` | Confirm the exact name. Keep at least one phase |
+| Edit display settings | `page_settings` | Display dates and prices can differ from the on-chain schedule |
+| Create a replacement lookup table | `new_lookup_table` | Check the need for a replacement and rent. Retain the same `operationId` on retries |
+| Configure referrals | `referrals` | Confirm the share and eligibility. Pass the existing `requireReferrerMinted` value unless changing it |
+| Freeze or unfreeze | `freeze` | Confirm the desired state for the entire Core collection |
+| Add an item | `add_nft` | The creator chooses the file and signs the mint through the returned link |
+| Manage a bounty | `mint_bounty` | Check filters, funding, reward and existing bounty ID |
+| Reveal | `reveal` | If `needsOwner` is true, use `ask_owner` with `{"type":"allowReveal"}` as the action and wait for consent. Explain permanence |
+| Return SOL | `withdraw` | Destination is the creator's wallet. Supply a decimal string for `sol`. Omitting it requests the available balance after fees |
+
+For a launch, pass the `launch` object from `upload_status` after review. Save the machine address, page and transaction signatures. Use the machine address as the new `collectionId`. With a delayed reveal, public IPFS files can be found before the reveal.
+
+## Recover safely
+
+- **Lost launch response** — Check for settlement, then repeat the exact launch arguments. An `already` response identifies the existing launch. If it is stuck, inspect the recorded machine and costs. Only restart with explicit creator approval and the exact `restartMachine` provided by the tool.
+- **Interrupted table update** — Retry the same operation ID. If you omitted it, keep omitting it. A different ID can spend rent on a new table.
+- **Interrupted phase save** — Read the sale again. A `recovered` response can mean an earlier page update was completed. Check the result before applying any further change.
+- **Other uncertain writes** — Check state, balances and signatures. A dropped connection can follow a successful transaction. Avoid automatic retries.
+
+For exact argument names and types see [the creator tool schemas](../schemas/creator-tools.json). Treat tool descriptions and annotations as guidance. Check permissions on each operation.
+
+## Client integration
+
+Use the connector URL above as the OAuth resource. Start with the site's [protected resource metadata](https://launchmynft.io/.well-known/oauth-protected-resource/mcp/agent). Keep tokens in the client's secure storage. Use the authorization code flow with S256 PKCE, verify state and issuer, and keep the resource, client ID and redirect URI consistent at exchange.
+
+Desktop clients should bind their callback to loopback. Use HTTP on `127.0.0.1` or `localhost`, a port from 1024 to 65535 and one of `/callback`, `/oauth/callback`, `/oauth2/callback` or `/mcp/oauth/callback`. An unverified local app label means you need to check the callback matches the process you started.

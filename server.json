@@ -1,0 +1,14 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.LaunchMyNFT/collections",
+  "title": "LaunchMyNFT",
+  "description": "Search NFT collections and check live Solana mint prices, schedules and eligibility. Read-only.",
+  "websiteUrl": "https://github.com/LaunchMyNFT/api-mcp",
+  "version": "1.0.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://launchmynft.io/mcp"
+    }
+  ]
+}

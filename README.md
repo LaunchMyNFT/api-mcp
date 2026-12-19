@@ -1,0 +1,86 @@
+# LaunchMyNFT API & MCP
+
+Search NFT collections, look up mint pages and check live Solana sale phases. Signed-in creators can also inspect private pages, check allowlists and manage a launch.
+
+## Choose one MCP connector
+
+| Connector | Server URL | Access |
+| --- | --- | --- |
+| [LaunchMyNFT](#connect-an-mcp-client) | `https://launchmynft.io/mcp` | 3 public, read-only tools. No sign-in |
+| [LaunchMyNFT Creator](docs/creator.md) | `https://launchmynft.io/mcp/agent` | 27 tools for creators. Wallet sign-in required |
+
+**LaunchMyNFT Creator includes all three public tools.** If you already use it, you can skip the public connector. Connecting shares private data with the app, including hidden pages and verified allowlists. Edits and spending still require the relevant permissions.
+
+Building an app? Use the [REST API](docs/public-api.md) directly. If your client only supports local servers, try the [local adapter](#run-the-local-adapter) for public reads.
+
+## Try it in 30 seconds
+
+No account, API key or wallet required.
+
+```sh
+curl -fsS 'https://launchmynft.io/v1/collections?chain=Solana&soldOut=false&limit=3'
+```
+
+Take an `id` from `data`, or try the short link number below. The phases endpoint gives a price and eligibility rule for each phase.
+
+```sh
+curl -fsS 'https://launchmynft.io/v1/collections/24754/phases'
+```
+
+## Connect an MCP client
+
+Add a remote server named **LaunchMyNFT** to your client's MCP settings. Select **Streamable HTTP** and enter `https://launchmynft.io/mcp`. Leave authentication off for public reads. To work with your own collections, follow the [Creator setup guide](docs/creator.md) instead.
+
+Try this prompt.
+
+> Find three Solana collections that haven't sold out. For each one, show the next or current sale phase, its price, who qualifies and the mint page. Say when you can't tell.
+
+| Public tool | What it returns |
+| --- | --- |
+| `search_collections` | A page of public results filtered by name, wallet, chain or sale status |
+| `get_collection` | A collection's supply, stored mint count, owner, links and identifiers |
+| `get_sale_phases` | Live Solana phase timing, price, limits and eligibility rules |
+
+## Run the examples
+
+Use Node.js 22 or newer. The examples have no third-party dependencies or installation step. Run commands from the repository root.
+
+```sh
+# Call the REST API
+node examples/read.mjs search_collections '{"q":"opus","chain":"Solana","limit":3}'
+node examples/read.mjs get_collection '{"id":"24754"}'
+
+# Discover the public tools and call one over MCP
+node examples/mcp.mjs
+node examples/mcp.mjs get_sale_phases '{"id":"24754"}'
+```
+
+To embed a read in your own application, import [the REST helper](src/collections.mjs) or [the MCP client](src/remote.mjs). Both accept the same tool names and arguments. They only contact the public LaunchMyNFT service.
+
+## Run the local adapter
+
+For clients that start a process over standard input and output, point the client at [src/stdio.mjs](src/stdio.mjs). Replace the sample path with the absolute path to your checkout.
+
+```json
+{
+  "mcpServers": {
+    "launchmynft": {
+      "command": "node",
+      "args": ["/absolute/path/to/api-mcp/src/stdio.mjs"]
+    }
+  }
+}
+```
+
+The local process forwards the three public reads to the REST API. It needs internet access. It does not listen on a port, open wallet files, take tokens or expose creator operations.
+
+## Reference
+
+- [MCP Registry manifest](server.json) describes the hosted, read-only connector. Only this connector is intended for public directories.
+- [Public API guide](docs/public-api.md) covers identifiers, search limits, prices, eligibility, errors and examples.
+- [LaunchMyNFT Creator guide](docs/creator.md) covers all 27 hosted tools, permissions, connecting, revocation and interrupted operations.
+- [Schemas](schemas/README.md) include the [OpenAPI contract](schemas/openapi.json), [public tools](schemas/public-tools.json), [creator tools](schemas/creator-tools.json) and [MCP server card](schemas/server-card.json).
+- [Development and checks](docs/development.md) explains the offline tests and optional live comparison.
+- [Website](https://launchmynft.io) · [API documentation](https://docs.launchmynft.io/api) · [Discovery document](https://launchmynft.io/llms.txt)
+
+This repository contains client code, an adapter and public interface descriptions. The hosted service runs on LaunchMyNFT. No example here signs a transaction.

@@ -1,0 +1,42 @@
+name: Publish public MCP listing
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+
+jobs:
+  publish:
+    if: github.repository == 'LaunchMyNFT/api-mcp' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Validate the public listing at the selected commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 30 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/server.json" > server.json
+          jq -e '
+            .name == "io.github.LaunchMyNFT/collections" and
+            .remotes == [{"type":"streamable-http","url":"https://launchmynft.io/mcp"}] and
+            (has("packages") | not)
+          ' server.json > /dev/null
+          curl -fsS --max-time 30 -H 'Content-Type: application/json' --data-binary @server.json \
+            https://registry.modelcontextprotocol.io/v0.1/validate | jq -e '.valid == true'
+      - name: Publish using the GitHub Actions identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          registry=https://registry.modelcontextprotocol.io/v0.1
+          token=$(
+            curl -fsS --max-time 30 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+              "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https%3A%2F%2Fregistry.modelcontextprotocol.io" |
+            jq -ce '{oidc_token: .value}' |
+            curl -fsS --max-time 30 -H 'Content-Type: application/json' --data-binary @- "$registry/auth/github-oidc" |
+            jq -er '.registry_token | strings | select(length > 0)'
+          )
+          echo "::add-mask::$token"
+          curl -fsS --max-time 30 -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+            --data-binary @server.json "$registry/publish" |
+            jq -e --slurpfile listing server.json '.server.name == $listing[0].name and .server.version == $listing[0].version'

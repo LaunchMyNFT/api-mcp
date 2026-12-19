@@ -1,0 +1,1047 @@
+{
+  "tools": [
+    {
+      "name": "list_creator_wallets",
+      "title": "List connected creator wallets",
+      "description": "List the creator wallets authorized for this app connection and how to add another. Use switch_creator_wallet to select one.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    {
+      "name": "switch_creator_wallet",
+      "title": "Select a creator wallet for this chat",
+      "description": "Select an authorized creator by full address. Use the returned walletRef on each subsequent creator tool call in this chat. Other chats are unaffected.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "creatorWallet"
+        ],
+        "properties": {
+          "creatorWallet": {
+            "type": "string",
+            "description": "An exact address from list_creator_wallets."
+          }
+        }
+      }
+    },
+    {
+      "name": "list_my_collections",
+      "title": "List my collections",
+      "description": "Lists collection pages the connected wallet currently owns, including hidden and received pages, with stored mint counts and supply. No agent approval needed. Pass nextCursor as cursor until null, even after an empty page. For received pages use readId for reads only.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Maximum records to check per page (default 20)."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "The previous page's nextCursor."
+          },
+          "walletRef": {
+            "type": "string",
+            "description": "Use the walletRef from switch_creator_wallet. Required after linking another wallet."
+          }
+        }
+      }
+    },
+    {
+      "name": "get_phase_allowlists",
+      "title": "Read phase allowlists",
+      "description": "Who is on my whitelist (WL)? Returns verified Solana wallet addresses and counts by phase for an owned collection. Holder and public phases have rules instead of a fixed list. Follow nextCursor until null or supply wallet to check one address across phases. No delegation or agent approval needed.",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "collectionId"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "collectionId": {
+            "type": "string",
+            "description": "Use readId from list_my_collections for a received page, otherwise its id."
+          },
+          "wallet": {
+            "type": "string",
+            "description": "Check this Solana wallet without returning other addresses."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "Copy the previous nextCursor for the same collection."
+          },
+          "walletRef": {
+            "type": "string",
+            "description": "Use the walletRef from switch_creator_wallet. Required after linking another wallet."
+          }
+        }
+      }
+    },
+    {
+      "name": "search_collections",
+      "title": "Search collections",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "description": "Search or list NFT collections on LaunchMyNFT.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "q": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Words in the name, or an owner wallet."
+          },
+          "chain": {
+            "type": "string",
+            "enum": [
+              "Solana",
+              "Ethereum",
+              "Polygon",
+              "Base",
+              "Binance",
+              "Avalanche",
+              "Aptos",
+              "SUI",
+              "Fantom",
+              "Abstract"
+            ]
+          },
+          "soldOut": {
+            "type": "boolean"
+          },
+          "owner": {
+            "type": "string",
+            "description": "Only this creator's collections."
+          },
+          "sort": {
+            "type": "string",
+            "enum": [
+              "recently-minted",
+              "newest",
+              "oldest",
+              "almost-sold-out"
+            ]
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50
+          }
+        }
+      }
+    },
+    {
+      "name": "get_collection",
+      "title": "Get a collection",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "description": "Details of one collection.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Collection id, short link number, mint page slug, or Solana mint account / collection address. Short numbers take precedence; use slug:2026 for an explicit slug lookup."
+          }
+        }
+      }
+    },
+    {
+      "name": "get_sale_phases",
+      "title": "Get sale phases",
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      },
+      "description": "A Solana collection's sale phases, live from the chain: price, dates, limits and who can mint.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Collection id, short link number, mint page slug, or Solana mint account / collection address. Short numbers take precedence; use slug:2026 for an explicit slug lookup."
+          }
+        }
+      }
+    },
+    {
+      "name": "agent_status",
+      "title": "Agent status",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "description": "Check the agent wallet and approval before management. Collection reads do not need this step.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "walletRef": {
+            "type": "string",
+            "description": "Use the walletRef from switch_creator_wallet. Required after linking another wallet."
+          }
+        }
+      }
+    },
+    {
+      "name": "add_phase",
+      "title": "Add a phase",
+      "description": "Append one new sale phase. Read the sale first. Existing phases stay open on their own terms. New names only. Defaults to public. For a list, specify kind wallet, holder or burn. Starts now unless you give start. Confirm price, access, dates and limits.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "collectionId",
+          "name",
+          "price"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "collectionId": {
+            "type": "string",
+            "description": "The page id. For a collection this agent launched it is the machine address."
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "public",
+              "wallet",
+              "holder",
+              "token",
+              "burn"
+            ]
+          },
+          "price": {
+            "type": "string",
+            "description": "Required for new phases. For regular sales, decimal text in SOL or the payment token. For SOL packs, confirm the whole discount including %, e.g. 25% off is 25%. 0% is full price and 100% is free. Token packs have no phase discount."
+          },
+          "currency": {
+            "type": "string",
+            "description": "Omit for packs. For regular sales, give the SPL payment mint. New phases default to SOL. Omit to keep the current currency when editing. Send an empty string to switch back to SOL. Give the new price whenever the currency changes."
+          },
+          "start": {
+            "type": "string",
+            "description": "ISO date; \"\" or left out on a new phase: now."
+          },
+          "end": {
+            "type": "string",
+            "description": "ISO date, \"\" for none."
+          },
+          "limit": {
+            "type": "string",
+            "description": "Whole number as text. Required for wallet (per listed wallet) and holder (per NFT held). For other kinds, leave blank for no per-wallet limit. Zero allows no mints. Confirm the limit before saving."
+          },
+          "cap": {
+            "type": "string",
+            "description": "Most mints in this phase, all wallets together. \"\" for none."
+          },
+          "list": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "wallet: the wallets; holder: verified creator or collection addresses; burn: collections to burn from."
+          },
+          "token": {
+            "type": "string",
+            "description": "token: the SPL mint to burn."
+          },
+          "amount": {
+            "type": "string",
+            "description": "For token access, confirm the amount to burn per mint. Required when adding a token gate or changing its burn mint."
+          },
+          "requirements": {
+            "description": "burn: the burn rule (see the guide)."
+          },
+          "replace": {
+            "type": "boolean",
+            "description": "Give up a planned change that was never sent."
+          },
+          "walletRef": {
+            "type": "string",
+            "description": "Use the walletRef from switch_creator_wallet. Required after linking another wallet."
+          }
+        }
+      }
+    },
+    {
+      "name": "edit_phase",
+      "title": "Edit a phase",
+      "description": "Change one existing sale phase by exact name. Give only changed fields. When switching to or from holder access, confirm and give the new limit. Omitted fields and other phases stay unchanged. A supplied list replaces the entire list for this phase. Pricing a fresh launch's closed Public phase opens it now unless you give start.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "collectionId",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "collectionId": {
+            "type": "string",
+            "description": "The page id. For a collection this agent launched it is the machine address."
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "public",
+              "wallet",
+              "holder",
+              "token",
+              "burn"
+            ]
+          },
+          "price": {
+            "type": "string",
+            "description": "Required for new phases. For regular sales, decimal text in SOL or the payment token. For SOL packs, confirm the whole discount including %, e.g. 25% off is 25%. 0% is full price and 100% is free. Token packs have no phase discount."
+          },
+          "currency": {
+            "type": "string",
+            "description": "Omit for packs. For regular sales, give the SPL payment mint. New phases default to SOL. Omit to keep the current currency when editing. Send an empty string to switch back to SOL. Give the new price whenever the currency changes."
+          },
+          "start": {
+            "type": "string",
+            "description": "ISO date; \"\" or left out on a new phase: now."
+          },
+          "end": {
+            "type": "string",
+            "description": "ISO date, \"\" for none."
+          },
+          "limit": {
+            "type": "string",
+            "description": "Whole number as text. Required for wallet (per listed wallet) and holder (per NFT held). For other kinds, leave blank for no per-wallet limit. Zero allows no mints. Confirm the limit before saving."
+          },
+          "cap": {
+            "type": "string",
+            "description": "Most mints in this phase, all wallets together. \"\" for none."
+          },
+          "list": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "wallet: the wallets; holder: verified creator or collection addresses; burn: collections to burn from."
+          },
+          "token": {
+            "type": "string",
+            "description": "token: the SPL mint to burn."
+          },
+          "amount": {
+            "type": "string",
+            "description": "For token access, confirm the amount to burn per mint. Required when adding a token gate or changing its burn mint."
+          },
+          "requirements": {
+            "description": "burn: the burn rule (see the guide)."
+          },
+          "replace": {
+            "type": "boolean",
+            "description": "Give up a planned change that was never sent."
+          },
+          "walletRef": {
+            "type": "string",
+            "description": "Use the walletRef from switch_creator_wallet. Required after linking another wallet."
+          }
+        }
+      }
+    },
+    {
+      "name": "delete_phase",
+      "title": "Delete a phase",
+      "description": "Remove exactly one existing sale phase by name. Read the sale and confirm the exact name with the creator first. Keep at least one phase.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "collectionId",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "collectionId": {
+            "type": "string",
+            "description": "The page id. For a collection this agent launched it is the machine address."
+          },
+          "name": {
+            "type": "string"
+          },
+          "replace": {
+            "type": "boolean",
+            "description": "Give up a planned change that was never sent."
+          },
+          "walletRef": {
+            "type": "string",
+            "description": "Use the walletRef from switch_creator_wallet. Required after linking another wallet."
+          }
+        }
+      }
+    },
+    {
+      "name": "page_settings",
+      "title": "Page settings",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false
+      },
+      "description": "Changes the collection page: description (1-250), discord (invite code), phaseOrder (names), hideUnminted (true/false), showDate (ISO) and showPrice (SOL): the launch date and price the page shows.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "collectionId",
+          "set"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "collectionId": {
+            "type": "string",
+            "description": "The page id. For a collection this agent launched it is the machine address."
+          },
+          "set": {
+            "type": "object"
+          },
+          "walletRef": {
+            "type": "string",
+            "description": "Use the walletRef from switch_creator_wallet. Required after linking another wallet."
+          }
+        }
+      }
+    },
+    {
+      "name": "new_lookup_table",
+      "title": "New mint lookup table",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false
+      },
+      "description": "Create a mint lookup table for the current payout wallets and save it on the page. Check agent_status for sponsorship before paying rent.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "collectionId"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "collectionId": {
+            "type": "string",
+            "description": "The page id. For a collection this agent launched it is the machine address."
+          },
+          "operationId": {
+            "type": "string",
+            "description": "Keep the same ID on every retry. Omitting it always refers to the first default operation. Only use a new ID if the creator explicitly wants to pay for another table."
+          },
+          "walletRef": {
+            "type": "string",
+            "description": "Use the walletRef from switch_creator_wallet. Required after linking another wallet."
+          }
+        }
+      }
+    },
+    {
+      "name": "referrals",
+      "title": "Referral settings",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false
+      },
+      "description": "Turns referral links on or off and sets the referrer's share of each mint (percent, up to 100).",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "collectionId",
+          "enabled",
+          "sharePercent"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "collectionId": {
+            "type": "string",
+            "description": "The page id. For a collection this agent launched it is the machine address."
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "sharePercent": {
+            "type": "number"
+          },
+          "requireReferrerMinted": {
+            "type": "boolean",
+            "description": "Whether the referrer must have minted. Defaults to false if omitted. Check the current setting and preserve it unless the creator requests a change."
+          },
+          "walletRef": {
+            "type": "string",
+            "description": "Use the walletRef from switch_creator_wallet. Required after linking another wallet."
+          }
+        }
+      }
+    },
+    {
+      "name": "freeze",
+      "title": "Freeze or unfreeze",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "description": "Freezes (frozen: true) or unfreezes every NFT of a Core collection.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "collectionId",
+          "frozen"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "collectionId": {
+            "type": "string",
+            "description": "The page id. For a collection this agent launched it is the machine address."
+          },
+          "frozen": {
+            "type": "boolean"
+          },
+          "walletRef": {
+            "type": "string",
+            "description": "Use the walletRef from switch_creator_wallet. Required after linking another wallet."
+          }
+        }
+      }
+    },
+    {
+      "name": "request_custom_url",
+      "title": "Request a custom URL",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false
+      },
+      "description": "Omit url to check request status with the connected creator's machine rights. Use readId for received pages. Supplying url submits a new request for staff review and needs management access on a direct page.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "collectionId"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "collectionId": {
+            "type": "string",
+            "description": "The page id. For a collection this agent launched it is the machine address."
+          },
+          "url": {
+            "type": "string",
+            "description": "Letters, numbers and dashes."
+          },
+          "walletRef": {
+            "type": "string",
+            "description": "Use the walletRef from switch_creator_wallet. Required after linking another wallet."
+          }
+        }
+      }
+    },
+    {
+      "name": "reveal",
+      "title": "Reveal",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true
+      },
+      "description": "Reveals minted Core NFTs after the owner allows reveal. Check agent_status for sponsorship. If approval is missing, ask the owner with ask_owner.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "collectionId"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "collectionId": {
+            "type": "string",
+            "description": "The page id. For a collection this agent launched it is the machine address."
+          },
+          "walletRef": {
+            "type": "string",
+            "description": "Use the walletRef from switch_creator_wallet. Required after linking another wallet."
+          }
+        }
+      }
+    },
+    {
+      "name": "ask_owner",
+      "title": "Ask the owner",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false
+      },
+      "description": "For what only the owner may do: burnSupply {supply}, delegateUser {user, add}, allowUnfreeze, allowReveal, traitShopDelegate, packPrice {price} (every pack type at one SOL price), packEdition {index, price, limit} (one pack type), priceLock {lock}, deletePage, or openTool {tool: reveal | edit-nfts | add-nft | trait-shop | mint-bounties | mint-alerts | page-images | twitter | custom-page | pack-prices} (the site's own screen for it). Answers a link for the creator; check it with owner_request.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "collectionId",
+          "action"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "collectionId": {
+            "type": "string",
+            "description": "The page id. For a collection this agent launched it is the machine address."
+          },
+          "action": {
+            "type": "object"
+          },
+          "walletRef": {
+            "type": "string",
+            "description": "Use the walletRef from switch_creator_wallet. Required after linking another wallet."
+          }
+        }
+      }
+    },
+    {
+      "name": "join_collection",
+      "title": "Join an existing collection",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false
+      },
+      "description": "For a collection the creator already has (one you didn't launch): answers a link where the creator adds you as its delegated user with one signature. Needs their approval of you (agent_status). Then you manage it like the ones you launch. Check it with owner_request.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "collectionId"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "collectionId": {
+            "type": "string",
+            "description": "The page id. For a collection this agent launched it is the machine address."
+          },
+          "walletRef": {
+            "type": "string",
+            "description": "Use the walletRef from switch_creator_wallet. Required after linking another wallet."
+          }
+        }
+      }
+    },
+    {
+      "name": "owner_request",
+      "title": "Owner request status",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "description": "How a request made with ask_owner went: open, done or declined (expired when an open one is past its time).",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "walletRef": {
+            "type": "string",
+            "description": "Use the walletRef from switch_creator_wallet. Required after linking another wallet."
+          }
+        }
+      }
+    },
+    {
+      "name": "read_collection",
+      "title": "Read a collection",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "description": "Read a collection the connected wallet owns, including received pages. No agent approval needed. Use get_phase_allowlists for whitelist addresses. Choose sale for pricing and limits, page for settings, delegates, hashList for minted NFTs, holders, unminted for creator previews, bounties, traitShop, packs or connections. Use page for pagination of hashList, holders and unminted.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "collectionId",
+          "what"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "collectionId": {
+            "type": "string",
+            "description": "Use readId from list_my_collections for a received page, otherwise its id."
+          },
+          "what": {
+            "enum": [
+              "sale",
+              "page",
+              "delegates",
+              "hashList",
+              "holders",
+              "unminted",
+              "bounties",
+              "traitShop",
+              "packs",
+              "connections"
+            ]
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "walletRef": {
+            "type": "string",
+            "description": "Use the walletRef from switch_creator_wallet. Required after linking another wallet."
+          }
+        }
+      }
+    },
+    {
+      "name": "mint_bounty",
+      "title": "Mint bounty",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false
+      },
+      "description": "Creates or changes a mint bounty: a reward paid to whoever mints an NFT with the given traits. The reward comes from the collection's bounty wallet, which must hold enough: the answer gives its address. Give id to change one (active: false ends it).",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "collectionId"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "collectionId": {
+            "type": "string",
+            "description": "The page id. For a collection this agent launched it is the machine address."
+          },
+          "id": {
+            "type": "string",
+            "description": "To change an existing bounty."
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "rewardAmount": {
+            "type": "string",
+            "description": "Per claim, as text (\"0.05\"): SOL, or the token in rewardMint."
+          },
+          "rewardMint": {
+            "type": "string",
+            "description": "An SPL token mint to pay in; leave out for SOL."
+          },
+          "start": {
+            "type": "string",
+            "description": "ISO date; default now."
+          },
+          "end": {
+            "type": "string",
+            "description": "ISO date; leave out for no end."
+          },
+          "traits": {
+            "description": "Which mints win: a list of {trait_type, value} (all must match), or {op: \"all\" | \"any\", rules: [...]} nested. trait_type \"Mint Number\" matches mint numbers."
+          },
+          "reindex": {
+            "type": "boolean",
+            "description": "Ask the site to list the collection's NFTs again (when saving says indexing isn't complete)."
+          },
+          "walletRef": {
+            "type": "string",
+            "description": "Use the walletRef from switch_creator_wallet. Required after linking another wallet."
+          }
+        }
+      }
+    },
+    {
+      "name": "add_nft",
+      "title": "Ask the creator to add an NFT",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false
+      },
+      "description": "Returns a link for the creator to choose the file and mint in their wallet. Check the request later with owner_request. The hosted wallet never mints or becomes a Core update delegate.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "collectionId"
+        ],
+        "properties": {
+          "collectionId": {
+            "type": "string"
+          },
+          "walletRef": {
+            "type": "string",
+            "description": "Use the walletRef from switch_creator_wallet. Required after linking another wallet."
+          }
+        }
+      }
+    },
+    {
+      "name": "request_upload",
+      "title": "Request artwork",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false
+      },
+      "description": "Make a private 24-hour upload link for the creator to choose images and copies. The creator pins the artwork and metadata to public IPFS. Use upload_status afterward.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "symbol",
+          "description",
+          "itemName",
+          "royaltyPercent"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "itemName": {
+            "type": "string",
+            "description": "Name prefix, e.g. Cat #"
+          },
+          "royaltyPercent": {
+            "type": "number"
+          },
+          "walletRef": {
+            "type": "string",
+            "description": "Use the walletRef from switch_creator_wallet. Required after linking another wallet."
+          }
+        }
+      }
+    },
+    {
+      "name": "upload_status",
+      "title": "Check artwork",
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "description": "Read an upload requested by this connection. When ready, review launch with the creator before calling launch_collection with those arguments.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "walletRef": {
+            "type": "string",
+            "description": "Use the walletRef from switch_creator_wallet. Required after linking another wallet."
+          }
+        }
+      }
+    },
+    {
+      "name": "launch_collection",
+      "title": "Launch a collection",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false
+      },
+      "description": "Launch a creator-owned Core collection and page with this agent as delegate. Check agent_status for approval and sponsorship. Sales start closed. Read the sale and use edit_phase to price and open the closed Public phase.",
+      "inputSchema": {
+        "type": "object",
+        "required": [
+          "name",
+          "symbol",
+          "description",
+          "itemName",
+          "royaltyPercent",
+          "supply",
+          "metadataUrl",
+          "collectionUrl"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "symbol": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "description": "Up to 250 characters."
+          },
+          "itemName": {
+            "type": "string"
+          },
+          "royaltyPercent": {
+            "type": "number"
+          },
+          "supply": {
+            "type": "integer"
+          },
+          "metadataUrl": {
+            "type": "string"
+          },
+          "collectionUrl": {
+            "type": "string"
+          },
+          "creators": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "address",
+                "share"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "address": {
+                  "type": "string"
+                },
+                "share": {
+                  "type": "integer",
+                  "description": "Percent, whole."
+                }
+              }
+            }
+          },
+          "payees": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "address",
+                "share"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "address": {
+                  "type": "string"
+                },
+                "share": {
+                  "type": "integer",
+                  "description": "Percent, whole."
+                }
+              }
+            },
+            "description": "Where mint money goes. Default: the owner."
+          },
+          "order": {
+            "enum": [
+              "random",
+              "in-order"
+            ]
+          },
+          "hiddenMetadataCid": {
+            "type": "string",
+            "description": "For delayed reveal only. Use the real metadata folder CID here and a complete placeholder folder for metadataUrl."
+          },
+          "showDate": {
+            "type": "string",
+            "description": "ISO date the page shows as the launch date."
+          },
+          "showPrice": {
+            "type": "number",
+            "description": "SOL the page shows as the price."
+          },
+          "startOver": {
+            "type": "boolean",
+            "description": "Only after this launch answered that an earlier try cannot be finished, and the creator said to launch anew."
+          },
+          "restartMachine": {
+            "type": "string",
+            "description": "Required when starting over. Copy the exact machine from the stuck response approved by the creator. Never substitute another machine on retry."
+          },
+          "walletRef": {
+            "type": "string",
+            "description": "Use the walletRef from switch_creator_wallet. Required after linking another wallet."
+          }
+        }
+      }
+    },
+    {
+      "name": "withdraw",
+      "title": "Withdraw SOL",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false
+      },
+      "description": "Sends SOL from the agent wallet back to the creator's own wallet: all of it, or `sol`. It can go to no other wallet.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "sol": {
+            "type": "string",
+            "description": "How much, as text (\"0.05\"). Left out: everything."
+          },
+          "walletRef": {
+            "type": "string",
+            "description": "Use the walletRef from switch_creator_wallet. Required after linking another wallet."
+          }
+        }
+      }
+    }
+  ]
+}

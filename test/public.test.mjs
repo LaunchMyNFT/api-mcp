@@ -1,0 +1,164 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+import { tools, collectionUrl, readCollection } from '../src/collections.mjs'
+import { connectPublic } from '../src/remote.mjs'
+import { createHandler } from '../src/stdio.mjs'
+
+const publicNames = ['search_collections', 'get_collection', 'get_sale_phases']
+const file = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8')
+const json = name => JSON.parse(file('schemas/' + name + '.json'))
+const rpc = (id, method, params = {}) => ({ jsonrpc: '2.0', id, method, params })
+const init = rpc(1, 'initialize', { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'test', version: '1' } })
+const ready = { jsonrpc: '2.0', method: 'notifications/initialized' }
+
+test('the registry lists only the public remote and requires no credentials', () => {
+  const listing = JSON.parse(file('server.json'))
+  const card = json('server-card')
+  assert.equal(listing.name, 'io.github.LaunchMyNFT/collections')
+  assert.equal(listing.title, card.title)
+  assert.equal(listing.websiteUrl, 'https://github.com/LaunchMyNFT/api-mcp')
+  assert.deepEqual(listing.remotes, [{ type: 'streamable-http', url: 'https://launchmynft.io/mcp' }])
+  assert.equal(listing.remotes[0].url, card.remotes[0].url)
+  assert.equal(Object.hasOwn(listing, 'packages'), false)
+  assert.ok(listing.description.length <= 100 && listing.description.includes('Read-only'))
+})
+
+test('both interfaces share the three public definitions and all creator tools are documented', () => {
+  assert.deepEqual(tools.map(t => t.name), publicNames)
+  const hosted = json('creator-tools').tools
+  const guide = file('docs/creator.md')
+  assert.equal(new Set(hosted.map(t => t.name)).size, 27)
+  assert.equal(hosted.length, 27)
+  assert.equal(hosted.some(t => t.name === 'set_phases'), false)
+  for (const name of ['add_phase', 'edit_phase', 'delete_phase']) {
+    const { inputSchema } = hosted.find(t => t.name === name)
+    assert.ok(inputSchema.required.includes('name'))
+    assert.equal(Object.hasOwn(inputSchema.properties, 'phases'), false)
+  }
+  for (const tool of tools) {
+    assert.equal(tool.annotations.readOnlyHint, true)
+    assert.deepEqual(hosted.find(t => t.name === tool.name), tool)
+  }
+  for (const { name, inputSchema } of hosted) {
+    assert.ok(guide.includes('`' + name + '`'), name)
+    assert.equal(inputSchema.additionalProperties, false)
+    for (const key of inputSchema.required ?? []) assert.ok(Object.hasOwn(inputSchema.properties, key))
+    const scoped = ![...publicNames, 'list_creator_wallets', 'switch_creator_wallet'].includes(name)
+    assert.equal(Object.hasOwn(inputSchema.properties, 'walletRef'), scoped, name)
+    if (name !== 'search_collections') assert.ok(!Object.hasOwn(inputSchema.properties, 'owner'))
+  }
+})
+
+test('the contract covers only public GET paths and resolves local references', () => {
+  const api = json('openapi')
+  assert.deepEqual(api.servers, [{ url: 'https://launchmynft.io' }])
+  assert.deepEqual(Object.keys(api.paths), ['/v1/collections', '/v1/collections/{id}', '/v1/collections/{id}/phases'])
+  for (const path of Object.values(api.paths)) assert.deepEqual(Object.keys(path), ['get'])
+  for (const [, name] of JSON.stringify(api).matchAll(/"#\/components\/schemas\/([^"]+)"/g)) {
+    assert.ok(Object.hasOwn(api.components.schemas, name))
+  }
+  assert.equal(json('server-card').remotes[0].url, 'https://launchmynft.io/mcp')
+})
+
+test('filters preserve false, encode text and stop at the last partial page', () => {
+  const url = collectionUrl('search_collections', { q: 'cats & dogs', soldOut: false, page: 7, limit: 30 })
+  assert.equal(url.origin, 'https://launchmynft.io')
+  assert.equal(url.pathname, '/v1/collections')
+  assert.equal(url.searchParams.get('q'), 'cats & dogs')
+  assert.equal(url.searchParams.get('soldOut'), 'false')
+  assert.throws(() => collectionUrl('search_collections', { page: 8, limit: 30 }), /200/)
+  assert.equal(collectionUrl('get_collection', { id: 'slug:2026' }).pathname, '/v1/collections/slug%3A2026')
+  assert.equal(collectionUrl('get_sale_phases', { id: '24754' }).pathname, '/v1/collections/24754/phases')
+})
+
+test('unsupported reads, writes, path traversal and invalid parameters never call fetch', async () => {
+  let calls = 0
+  const request = async () => { calls++; return Response.json({}) }
+  const bad = [
+    ['list_my_collections', {}], ['withdraw', {}], ['get_collection', {}],
+    ...['', '.', '..', 'a/b', '../api', '%2f', 'https://example.org', 'a?b', 'a#x', 'x'.repeat(81)].map(id => ['get_collection', { id }]),
+    ...[null, [], { ownerKey: 'x' }, { limit: 51 }, { page: 0 }, { soldOut: 'false' }, { chain: 'unknown' },
+      { sort: 'unknown' }, { q: 'x'.repeat(101) }, JSON.parse('{"__proto__":true}')].map(args => ['search_collections', args])
+  ]
+  for (const [name, args] of bad) await assert.rejects(readCollection(name, args, request), TypeError)
+  assert.equal(calls, 0)
+})
+
+test('REST uses no authorization, refuses redirects and reports HTTP problems', async () => {
+  const data = await readCollection('get_collection', { id: '24754' }, async (url, options) => {
+    assert.equal(url.href, 'https://launchmynft.io/v1/collections/24754')
+    assert.equal(options.redirect, 'error')
+    assert.deepEqual(Object.keys(options.headers), ['Accept'])
+    return Response.json({ name: 'Example' })
+  })
+  assert.equal(data.name, 'Example')
+  for (const [status, message] of [[429, /Rate limited/], [404, /HTTP 404/], [503, /HTTP 503/]]) {
+    await assert.rejects(readCollection('search_collections', {}, async () => new Response('', { status })), message)
+  }
+})
+
+test('the HTTP client initializes, lists, calls and handles tool errors', async () => {
+  const messages = []
+  const client = await connectPublic(async (url, options) => {
+    const { id, method, params } = JSON.parse(options.body)
+    messages.push(method)
+    assert.equal(url, 'https://launchmynft.io/mcp')
+    assert.equal(options.redirect, 'error')
+    assert.ok(!options.headers.Authorization)
+    const reply = result => Response.json({ jsonrpc: '2.0', id, result })
+    if (method === 'initialize') return reply({ protocolVersion: params.protocolVersion })
+    assert.equal(options.headers['MCP-Protocol-Version'], '2025-11-25')
+    if (method === 'notifications/initialized') {
+      assert.equal(id, undefined)
+      return new Response(null, { status: 202 })
+    }
+    if (method === 'tools/list') return reply({ tools })
+    assert.equal(params.name, 'get_collection')
+    if (params.arguments.id === 'missing') return reply({ isError: true, content: [{ type: 'text', text: 'Missing page' }] })
+    return reply({ structuredContent: { id: params.arguments.id } })
+  })
+  assert.deepEqual((await client.listTools()).tools, tools)
+  assert.deepEqual(await client.call('get_collection', { id: '24754' }), { id: '24754' })
+  await assert.rejects(client.call('get_collection', { id: 'missing' }), /Missing page/)
+  await assert.rejects(client.call('withdraw'), /Unknown/)
+  assert.deepEqual(messages, ['initialize', 'notifications/initialized', 'tools/list', 'tools/call', 'tools/call'])
+})
+
+test('mismatched IDs and protocol versions fail closed', async () => {
+  await assert.rejects(connectPublic(async () => Response.json({ jsonrpc: '2.0', id: 99, result: {} })), /Unexpected/)
+  await assert.rejects(connectPublic(async () => Response.json({ jsonrpc: '2.0', id: 1, result: { protocolVersion: 'wrong' } })), /Unsupported/)
+})
+
+test('the local handler gates reads until initialized and returns both result forms', async () => {
+  const data = { name: 'Sample\nCollection' }
+  const handle = createHandler(async (name, args) => {
+    if (!args?.id) throw new TypeError('Missing id.')
+    assert.equal(name, 'get_collection')
+    return data
+  })
+  assert.equal((await handle(rpc(0, 'tools/list'))).error.code, -32002)
+  assert.equal((await handle(init)).result.protocolVersion, '2025-11-25')
+  assert.equal(await handle(ready), undefined)
+  const ok = await handle(rpc(2, 'tools/call', { name: 'get_collection', arguments: { id: 'abc' } }))
+  assert.deepEqual(ok.result.structuredContent, data)
+  assert.deepEqual(JSON.parse(ok.result.content[0].text), data)
+  assert.ok((await handle(rpc(3, 'tools/call', { name: 'get_collection' }))).result.isError)
+  assert.equal((await handle(rpc(4, 'tools/call', { name: 'get_phase_allowlists' }))).error.code, -32602)
+})
+
+test('stdio process emits one JSON reply per request and none for notifications', () => {
+  const input = ['{', ...[init, ready, rpc(2, 'tools/list'), rpc(3, 'ping'), rpc(4, 'tools/call', { name: 'withdraw' })].map(x => JSON.stringify(x))]
+  const child = spawnSync(process.execPath, [fileURLToPath(new URL('../src/stdio.mjs', import.meta.url))], {
+    input: input.join('\n') + '\n', encoding: 'utf8', timeout: 5000
+  })
+  assert.equal(child.status, 0, child.stderr)
+  const result = child.stdout.trim().split('\n').map(x => JSON.parse(x))
+  assert.deepEqual(result.map(x => x.id), [null, 1, 2, 3, 4])
+  assert.equal(result[0].error.code, -32700)
+  assert.deepEqual(result[2].result.tools, tools)
+  assert.deepEqual(result[3].result, {})
+  assert.equal(result[4].error.code, -32602)
+})

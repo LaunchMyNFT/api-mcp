@@ -1,0 +1,13 @@
+{
+  "name": "launchmynft-mcp-examples",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Public collection reads and a local MCP adapter for LaunchMyNFT",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/stdio.mjs",
+    "test": "node --test test/*.test.mjs",
+    "check:live": "node scripts/check-live.mjs"
+  }
+}
