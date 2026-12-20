@@ -2,7 +2,7 @@
 
 **Wallet sign-in required** · `https://launchmynft.io/mcp/agent` · Streamable HTTP with OAuth
 
-Connect once to use all 27 tools, including the three public reads. For public questions alone, use [LaunchMyNFT](../README.md#connect-an-mcp-client) without signing in.
+Connect once to use all 28 tools, including the three public reads. For public questions alone, use [LaunchMyNFT](../README.md#connect-an-mcp-client) without signing in.
 
 ## Connect and control access
 
@@ -111,6 +111,33 @@ If sponsorship is configured but unavailable, the hosted connector stops before 
 
 Buyers still pay for mints. The creator signs and pays for adding an NFT. Withdrawals and bounty rewards are outside sponsorship.
 
+### Prepare artwork for a new collection
+
+Ask your app to prepare a collection with `request_upload`. Give it the name, symbol, description, item name prefix and royalty percentage. The request expires after 24 hours and requires the same app connection and creator wallet.
+
+**Uploading makes the artwork public.** LMNFT hosts images by default. Choose IPFS for images only if you want it. Both options publish the metadata on IPFS, where it can remain available indefinitely. Confirm the files, cover, copies and storage before publishing. Launching takes a separate step.
+
+| Source | How to upload |
+| --- | --- |
+| Chat attachments | If the client supports file transfer, attach the images. It supplies the `files` array to `upload_artwork`. Never paste temporary download credentials into chat. |
+| Image links | Give the app direct, public HTTPS image links. It sends `imageUrls` to `upload_artwork`. Use only links you chose for this upload. |
+| Website | Open the private link from `request_upload` with the same creator wallet. Choose images, storage and copies. Use this option if your client cannot transfer attachments. |
+
+Direct uploads take the request `id` and exactly one source. Put the cover first. On the website, the first filename alphabetically is the cover. Use 1–50 PNG, JPEG, GIF or WebP images up to 50 MiB total. Each image gets the same number of copies, up to 500 items in total.
+
+Example arguments for `upload_artwork` with image links
+
+```json
+{
+  "id": "<request_upload id>",
+  "imageUrls": ["https://example.com/cover.png", "https://example.com/second.png"],
+  "copies": 2,
+  "storage": "hosted"
+}
+```
+
+After uploading, check `upload_status` with the same ID. If a response is lost, check the status before retrying. An interrupted upload can leave public files behind. Use a fresh request to change completed artwork.
+
 ### Management tools
 
 | Goal | Tool | What to check |
@@ -118,7 +145,8 @@ Buyers still pay for mints. The creator signs and pays for adding an NFT. Withdr
 | Check approval | `agent_status` | Wallet, balance, approval state and expiry |
 | Manage an existing page | `join_collection` | Let the creator review and sign the delegation |
 | Ask the creator | `ask_owner` | Explain the action and check the returned ID with `owner_request` |
-| Choose artwork | `request_upload` | Give the private, time-limited upload link only to the creator. Uploaded files become public on IPFS |
+| Prepare artwork | `request_upload` | Keep the ID and private fallback link for the selected creator |
+| Upload artwork | `upload_artwork` | Confirm public release. Use chat files or direct image links for the same request |
 | Get the launch inputs | `upload_status` | Use the original upload ID on the same connection. Wait for `ready` |
 | Launch a Core collection | `launch_collection` | Review supply, order, pricing plan, royalties, recipients and expected spend. The sale starts closed |
 | Add a phase | `add_phase` | Supply a new name and a price. Other sale phases keep their settings |

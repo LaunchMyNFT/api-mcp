@@ -30,8 +30,8 @@ test('both interfaces share the three public definitions and all creator tools a
   assert.deepEqual(tools.map(t => t.name), publicNames)
   const hosted = json('creator-tools').tools
   const guide = file('docs/creator.md')
-  assert.equal(new Set(hosted.map(t => t.name)).size, 27)
-  assert.equal(hosted.length, 27)
+  assert.equal(new Set(hosted.map(t => t.name)).size, 28)
+  assert.equal(hosted.length, 28)
   assert.equal(hosted.some(t => t.name === 'set_phases'), false)
   for (const name of ['add_phase', 'edit_phase', 'delete_phase']) {
     const { inputSchema } = hosted.find(t => t.name === name)
@@ -50,6 +50,21 @@ test('both interfaces share the three public definitions and all creator tools a
     assert.equal(Object.hasOwn(inputSchema.properties, 'walletRef'), scoped, name)
     if (name !== 'search_collections') assert.ok(!Object.hasOwn(inputSchema.properties, 'owner'))
   }
+})
+
+test('only Creator declares file inputs and supports the two artwork sources', () => {
+  const { inputSchema, _meta, annotations } = json('creator-tools').tools.find(t => t.name === 'upload_artwork')
+  assert.deepEqual(_meta['openai/fileParams'], ['files'])
+  assert.equal(annotations.destructiveHint, true)
+  assert.deepEqual(inputSchema.required, ['id'])
+  const { files, imageUrls, storage } = inputSchema.properties
+  assert.equal(files.type, 'array')
+  assert.deepEqual(files.items.required, ['download_url', 'file_id'])
+  assert.deepEqual(Object.keys(files.items.properties).sort(), ['download_url', 'file_id', 'file_name', 'mime_type'])
+  assert.equal(files.items.additionalProperties, false)
+  assert.equal(imageUrls.items.type, 'string')
+  assert.deepEqual(storage.enum, ['hosted', 'ipfs'])
+  assert.equal(tools.some(t => t._meta?.['openai/fileParams']), false)
 })
 
 test('the contract covers only public GET paths and resolves local references', () => {
