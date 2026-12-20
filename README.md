@@ -1,15 +1,15 @@
 # LaunchMyNFT API & MCP
 
-Search NFT collections, look up mint pages and check live Solana sale phases. Signed-in creators can also inspect private pages, check allowlists and manage a launch.
+Search LaunchMyNFT guides and NFT collections, look up mint pages and check live Solana sale phases. Signed-in creators can also inspect private pages, check allowlists and manage a launch.
 
 ## Choose one MCP connector
 
 | Connector | Server URL | Access |
 | --- | --- | --- |
-| [LaunchMyNFT](#connect-an-mcp-client) | `https://launchmynft.io/mcp` | 3 public, read-only tools. No sign-in |
-| [LaunchMyNFT Creator](docs/creator.md) | `https://launchmynft.io/mcp/agent` | 35 standard tools and 8 optional draft and local upload tools. Wallet sign-in required |
+| [LaunchMyNFT](#connect-an-mcp-client) | `https://launchmynft.io/mcp` | 4 public, read-only tools. No sign-in |
+| [LaunchMyNFT Creator](docs/creator.md) | `https://launchmynft.io/mcp/agent` | 36 standard tools and 8 optional draft and local upload tools. Wallet sign-in required |
 
-**LaunchMyNFT Creator includes all three public tools.** If you already use it, you can skip the public connector. Connecting shares private data with the app, including hidden pages and verified allowlists. With active management approval, your app can also [edit your private LMNFT Pages drafts](docs/creator.md#edit-a-custom-mint-page), compare desktop and mobile previews and publish after confirmation.
+**LaunchMyNFT Creator includes all four public tools.** If you already use it, you can skip the public connector. Connecting shares private data with the app, including hidden pages and verified allowlists. With active management approval, your app can also [edit your private LMNFT Pages drafts](docs/creator.md#edit-a-custom-mint-page), compare desktop and mobile previews and publish after confirmation.
 
 Building an app? Use the [REST API](docs/public-api.md) directly. If your client only supports local servers, try the [local adapter](#run-the-local-adapter) for public reads.
 
@@ -39,6 +39,7 @@ Try this prompt.
 | --- | --- |
 | `search_collections` | A page of public results filtered by name, wallet, chain or sale status |
 | `get_collection` | A collection's supply, stored mint count, owner, links and identifiers |
+| `search_docs` | [How-to guides](docs/public-api.md#search-the-documentation) with source links |
 | `get_sale_phases` | Live Solana phase timing, price, limits and eligibility rules |
 
 ## Run the examples
@@ -52,6 +53,7 @@ node examples/read.mjs get_collection '{"id":"24754"}'
 
 # Discover the public tools and call one over MCP
 node examples/mcp.mjs
+node examples/mcp.mjs search_docs '{"q":"How do I add a sale phase?"}'
 node examples/mcp.mjs get_sale_phases '{"id":"24754"}'
 ```
 
@@ -79,13 +81,13 @@ For clients that start a process over standard input and output, point the clien
 }
 ```
 
-The local process forwards the three public reads to the REST API. It needs internet access. It does not listen on a port, open wallet files, take tokens or expose creator operations.
+The local process calls the public collection API and documentation search endpoint. It needs internet access. It does not listen on a port, open wallet files, take tokens or expose creator operations.
 
 ## Reference
 
 - [MCP Registry manifest](server.json) describes the hosted, read-only connector. Only this connector is intended for public directories.
 - [Public API guide](docs/public-api.md) covers identifiers, search limits, prices, eligibility, errors and examples.
-- [LaunchMyNFT Creator guide](docs/creator.md) covers all 43 hosted tools, permissions, connecting, revocation and interrupted operations.
+- [LaunchMyNFT Creator guide](docs/creator.md) covers all 44 hosted tools, permissions, connecting, revocation and interrupted operations.
 - [Schemas](schemas/README.md) include the [OpenAPI contract](schemas/openapi.json), [public tools](schemas/public-tools.json), [creator tools](schemas/creator-tools.json) and [MCP server card](schemas/server-card.json).
 - [Development and checks](docs/development.md) explains the offline tests and optional live comparison.
 - [Website](https://launchmynft.io) · [API documentation](https://docs.launchmynft.io/api) · [Discovery document](https://launchmynft.io/llms.txt)

@@ -8,7 +8,7 @@ Use Node.js 22 or later from the repository root. No installation, wallet, acces
 node --test test/*.test.mjs
 ```
 
-The tests run without a network connection. They check that both endpoints describe the same three public tools, every hosted tool appears in the creator guide, read arguments stay on the expected origin, the HTTP client negotiates its protocol version, and the local server answers newline-delimited JSON-RPC over stdio.
+The tests run without a network connection. They check that both endpoints describe the same four public tools, every hosted tool appears in the creator guide, read arguments stay on the expected origin, the HTTP client negotiates its protocol version, and the local server answers newline-delimited JSON-RPC over stdio.
 
 ## Compare with the public service
 
@@ -16,13 +16,13 @@ The tests run without a network connection. They check that both endpoints descr
 node scripts/check-live.mjs
 ```
 
-This optional check reads the public OpenAPI document and server card, lists the public MCP tools and performs three read operations over each transport. It prints check results without dumping response bodies. Pass a different public Solana collection ID or short number as the first argument if the example collection becomes unavailable.
+This optional check reads the public OpenAPI document and server card, lists the public MCP tools and performs four read operations over each transport. It prints check results without dumping response bodies. Pass a different public Solana collection ID or short number as the first argument if the example collection becomes unavailable.
 
 The creator endpoint is outside this check. Maintainers with access can compare the `tools` array from an authenticated `tools/list` with [creator-tools.json](../schemas/creator-tools.json). Save only the tool definitions. Keep headers, tokens, app links, responses containing wallet data and account records out of patches and logs.
 
 ## How the pieces fit
 
-- [collections.mjs](../src/collections.mjs) maps three known names to fixed REST paths and validates their arguments against the bundled public schemas.
+- [collections.mjs](../src/collections.mjs) maps four known names to fixed public paths and validates their arguments against the bundled public schemas.
 - [remote.mjs](../src/remote.mjs) calls the LaunchMyNFT remote server. It uses the [2025-11-25 lifecycle](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle) and expects the single JSON responses provided by this endpoint.
 - [stdio.mjs](../src/stdio.mjs) exposes those public reads locally. It uses the [stdio transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports), supports initialization for protocol versions 2025-11-25, 2025-06-18 and 2025-03-26, and writes only protocol messages to stdout.
 

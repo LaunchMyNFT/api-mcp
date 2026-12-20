@@ -2,7 +2,7 @@
 
 **Wallet sign-in required** · `https://launchmynft.io/mcp/agent` · Streamable HTTP with OAuth
 
-Connect once to access 35 standard tools, including the three public reads. Eight additional tools are available when private staging is enabled. For public questions alone, use [LaunchMyNFT](../README.md#connect-an-mcp-client) without signing in.
+Connect once to access 36 standard tools, including the four public reads. Eight additional tools are available when private staging is enabled. For public questions alone, use [LaunchMyNFT](../README.md#connect-an-mcp-client) without signing in.
 
 ## Connect and control access
 
@@ -53,6 +53,8 @@ Tool arguments below are examples for a connected app. Replace placeholders with
 | `request_custom_url` | `{"collectionId":"<id-or-readId>"}` | Omit `url` to check status with the creator's machine permissions. Supplying `url` submits a change |
 
 For `read_collection`, choose one of `sale`, `page`, `delegates`, `hashList`, `holders`, `unminted`, `bounties`, `traitShop`, `packs` or `connections`. Use `page` for paginated sections. Unminted previews can reveal unpublished metadata and require the creator's own preview rights.
+
+Use [`search_docs`](public-api.md#search-the-documentation) for help with LaunchMyNFT. Pass only public search terms in `q`. Omit `walletRef` and private information. You can search before selecting a wallet.
 
 The creator endpoint also offers `search_collections`, `get_collection` and `get_sale_phases` under the [public visibility rules](public-api.md). Use these for public data. The public `owner` filter accepts a wallet address.
 
