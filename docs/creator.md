@@ -2,7 +2,7 @@
 
 **Wallet sign-in required** · `https://launchmynft.io/mcp/agent` · Streamable HTTP with OAuth
 
-Connect once to access 36 standard tools, including the four public reads. Eight additional tools are available when private staging is enabled. For public questions alone, use [LaunchMyNFT](../README.md#connect-an-mcp-client) without signing in.
+Connect once to access the [standard tools](tools.md), including public reads. Private staging adds draft and local upload tools. For public questions alone, use [LaunchMyNFT](../README.md#connect-an-mcp-client) without signing in.
 
 ## Connect and control access
 

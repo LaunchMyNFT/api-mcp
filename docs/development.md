@@ -8,7 +8,11 @@ Use Node.js 22 or later from the repository root. No installation, wallet, acces
 node --test test/*.test.mjs
 ```
 
-The tests run without a network connection. They check that both endpoints describe the same four public tools, every hosted tool appears in the creator guide, read arguments stay on the expected origin, the HTTP client negotiates its protocol version, and the local server answers newline-delimited JSON-RPC over stdio.
+The tests run without a network connection. They check that both endpoints describe the same public tools, every hosted tool appears in the creator guide, read arguments stay on the expected origin, the HTTP client negotiates its protocol version, and the local server answers newline-delimited JSON-RPC over stdio.
+
+## Refresh the reference
+
+After a snapshot update run `node scripts/build-reference.mjs --write`. This rebuilds the marked README tables and [tool reference](tools.md). Check them with `node scripts/build-reference.mjs --check`. Review permission changes, guide examples and adapter support separately. The registry manifest and publication workflow remain manual.
 
 ## Compare with the public service
 
@@ -22,7 +26,7 @@ The creator endpoint is outside this check. Maintainers with access can compare 
 
 ## How the pieces fit
 
-- [collections.mjs](../src/collections.mjs) maps four known names to fixed public paths and validates their arguments against the bundled public schemas.
+- [collections.mjs](../src/collections.mjs) maps known names to fixed public paths and validates their arguments against the bundled public schemas.
 - [remote.mjs](../src/remote.mjs) calls the LaunchMyNFT remote server. It uses the [2025-11-25 lifecycle](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle) and expects the single JSON responses provided by this endpoint.
 - [stdio.mjs](../src/stdio.mjs) exposes those public reads locally. It uses the [stdio transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports), supports initialization for protocol versions 2025-11-25, 2025-06-18 and 2025-03-26, and writes only protocol messages to stdout.
 

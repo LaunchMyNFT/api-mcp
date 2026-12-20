@@ -18,7 +18,10 @@ await checkSchema('/openapi.json', 'openapi.json', api => {
   // Keep the contract and omit real collection payloads from this repository.
   for (const path of Object.values(api.paths)) {
     for (const response of Object.values(path.get.responses)) {
-      for (const media of Object.values(response.content ?? {})) delete media.example
+      for (const media of Object.values(response.content ?? {})) {
+        delete media.example
+        delete media.examples
+      }
     }
   }
   return api

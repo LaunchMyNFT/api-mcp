@@ -31,8 +31,9 @@ test('both interfaces share the public definitions and all creator tools are doc
   assert.deepEqual(tools.map(t => t.name), publicNames)
   const hosted = json('creator-tools').tools
   const guide = file('docs/creator.md')
-  assert.equal(new Set(hosted.map(t => t.name)).size, 44)
-  assert.equal(hosted.length, 44)
+  assert.equal(new Set(hosted.map(t => t.name)).size, hosted.length)
+  const { tools: optional } = json('optional-tools')
+  assert.ok(optional.includes('prepare_upload') && optional.includes('publish_draft'))
   const add = hosted.find(t => t.name === 'add_creator_wallet')
   assert.deepEqual(add.inputSchema.properties, {})
   assert.equal(add.annotations.readOnlyHint, false)
@@ -255,4 +256,10 @@ test('stdio process emits one JSON reply per request and none for notifications'
   assert.deepEqual(result[2].result.tools, tools)
   assert.deepEqual(result[3].result, {})
   assert.equal(result[4].error.code, -32602)
+})
+
+test('the connector tables and tool reference match the snapshots', () => {
+  const script = fileURLToPath(new URL('../scripts/build-reference.mjs', import.meta.url))
+  const result = spawnSync(process.execPath, [script, '--check'], { encoding: 'utf8' })
+  assert.equal(result.status, 0, result.stderr)
 })
