@@ -30,8 +30,8 @@ test('both interfaces share the three public definitions and all creator tools a
   assert.deepEqual(tools.map(t => t.name), publicNames)
   const hosted = json('creator-tools').tools
   const guide = file('docs/creator.md')
-  assert.equal(new Set(hosted.map(t => t.name)).size, 38)
-  assert.equal(hosted.length, 38)
+  assert.equal(new Set(hosted.map(t => t.name)).size, 42)
+  assert.equal(hosted.length, 42)
   const add = hosted.find(t => t.name === 'add_creator_wallet')
   assert.deepEqual(add.inputSchema.properties, {})
   assert.equal(add.annotations.readOnlyHint, false)
@@ -56,6 +56,23 @@ test('both interfaces share the three public definitions and all creator tools a
     assert.equal(Object.hasOwn(inputSchema.properties, 'walletRef'), scoped, name)
     if (name !== 'search_collections') assert.ok(!Object.hasOwn(inputSchema.properties, 'owner'))
   }
+})
+
+test('custom page drafts are management tools with separate, confirmed publication', () => {
+  const hosted = json('creator-tools').tools
+  for (const name of ['list_my_pages', 'inspect_page', 'edit_page', 'publish_page']) {
+    assert.ok(!tools.some(t => t.name === name))
+    const tool = hosted.find(t => t.name === name)
+    assert.equal(tool.annotations.readOnlyHint, ['list_my_pages', 'inspect_page'].includes(name))
+  }
+  const edit = hosted.find(t => t.name === 'edit_page').inputSchema
+  assert.deepEqual(edit.required, ['pageId', 'revision'])
+  assert.ok(!Object.hasOwn(edit.properties, 'confirmPublic'))
+  assert.ok(!Object.hasOwn(edit.properties, 'blockTree'))
+  const publish = hosted.find(t => t.name === 'publish_page')
+  assert.equal(publish.annotations.destructiveHint, true)
+  assert.deepEqual(publish.inputSchema.required, ['pageId', 'revision', 'confirmPublic'])
+  assert.deepEqual(publish.inputSchema.properties.confirmPublic.enum, [true])
 })
 
 test('only Creator declares file inputs and supports the two artwork sources', () => {
