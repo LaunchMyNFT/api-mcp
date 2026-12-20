@@ -884,7 +884,7 @@
         "openWorldHint": true,
         "idempotentHint": false
       },
-      "description": "Publish artwork for a request_upload id. First confirm the creator, images, order, copies, storage and public release. Use either attached files supplied by the app or creator-provided direct HTTPS image URLs. The first image is the cover. Allow 1–50 PNG, JPEG, GIF or WebP files, 50 MiB total, up to 40 million decoded pixels per file and up to 500 items. Images default to LMNFT hosting. Metadata goes to public IPFS and can be permanent. Launch separately.",
+      "description": "Publish artwork for a request_upload id. First confirm the creator, images, order, copies, storage and public release. Use either attached files supplied by the app or creator-provided direct HTTPS image URLs. The first image is the cover. Allow 1–50 static PNG, JPEG, GIF or WebP files, 50 MiB total, up to 40 million decoded pixels per file and up to 500 items. Images default to LMNFT hosting. Metadata goes to public IPFS and can be permanent. Launch separately.",
       "_meta": {
         "openai/fileParams": [
           "files"
