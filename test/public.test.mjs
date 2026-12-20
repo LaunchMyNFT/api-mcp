@@ -30,8 +30,8 @@ test('both interfaces share the three public definitions and all creator tools a
   assert.deepEqual(tools.map(t => t.name), publicNames)
   const hosted = json('creator-tools').tools
   const guide = file('docs/creator.md')
-  assert.equal(new Set(hosted.map(t => t.name)).size, 42)
-  assert.equal(hosted.length, 42)
+  assert.equal(new Set(hosted.map(t => t.name)).size, 43)
+  assert.equal(hosted.length, 43)
   const add = hosted.find(t => t.name === 'add_creator_wallet')
   assert.deepEqual(add.inputSchema.properties, {})
   assert.equal(add.annotations.readOnlyHint, false)
@@ -60,11 +60,15 @@ test('both interfaces share the three public definitions and all creator tools a
 
 test('custom page drafts are management tools with separate, confirmed publication', () => {
   const hosted = json('creator-tools').tools
-  for (const name of ['list_my_pages', 'inspect_page', 'edit_page', 'publish_page']) {
+  for (const name of ['list_my_pages', 'inspect_page', 'preview_page', 'edit_page', 'publish_page']) {
     assert.ok(!tools.some(t => t.name === name))
     const tool = hosted.find(t => t.name === name)
-    assert.equal(tool.annotations.readOnlyHint, ['list_my_pages', 'inspect_page'].includes(name))
+    assert.equal(tool.annotations.readOnlyHint, ['list_my_pages', 'inspect_page', 'preview_page'].includes(name))
   }
+  const preview = hosted.find(t => t.name === 'preview_page').inputSchema
+  assert.deepEqual(preview.required, ['pageId', 'revision'])
+  assert.deepEqual(preview.properties.viewport.enum, ['both', 'desktop', 'mobile'])
+  assert.deepEqual(Object.keys(preview.properties).sort(), ['pageId', 'revision', 'screen', 'viewport', 'walletRef'])
   const edit = hosted.find(t => t.name === 'edit_page').inputSchema
   assert.deepEqual(edit.required, ['pageId', 'revision'])
   assert.ok(!Object.hasOwn(edit.properties, 'confirmPublic'))

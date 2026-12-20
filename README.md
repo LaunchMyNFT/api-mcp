@@ -7,9 +7,9 @@ Search NFT collections, look up mint pages and check live Solana sale phases. Si
 | Connector | Server URL | Access |
 | --- | --- | --- |
 | [LaunchMyNFT](#connect-an-mcp-client) | `https://launchmynft.io/mcp` | 3 public, read-only tools. No sign-in |
-| [LaunchMyNFT Creator](docs/creator.md) | `https://launchmynft.io/mcp/agent` | 34 standard tools and 8 optional draft and local upload tools. Wallet sign-in required |
+| [LaunchMyNFT Creator](docs/creator.md) | `https://launchmynft.io/mcp/agent` | 35 standard tools and 8 optional draft and local upload tools. Wallet sign-in required |
 
-**LaunchMyNFT Creator includes all three public tools.** If you already use it, you can skip the public connector. Connecting shares private data with the app, including hidden pages and verified allowlists. With active management approval, your app can also [edit your private LMNFT Pages drafts](docs/creator.md#edit-a-custom-mint-page) and publish after confirmation.
+**LaunchMyNFT Creator includes all three public tools.** If you already use it, you can skip the public connector. Connecting shares private data with the app, including hidden pages and verified allowlists. With active management approval, your app can also [edit your private LMNFT Pages drafts](docs/creator.md#edit-a-custom-mint-page), compare desktop and mobile previews and publish after confirmation.
 
 Building an app? Use the [REST API](docs/public-api.md) directly. If your client only supports local servers, try the [local adapter](#run-the-local-adapter) for public reads.
 
@@ -85,7 +85,7 @@ The local process forwards the three public reads to the REST API. It needs inte
 
 - [MCP Registry manifest](server.json) describes the hosted, read-only connector. Only this connector is intended for public directories.
 - [Public API guide](docs/public-api.md) covers identifiers, search limits, prices, eligibility, errors and examples.
-- [LaunchMyNFT Creator guide](docs/creator.md) covers all 42 hosted tools, permissions, connecting, revocation and interrupted operations.
+- [LaunchMyNFT Creator guide](docs/creator.md) covers all 43 hosted tools, permissions, connecting, revocation and interrupted operations.
 - [Schemas](schemas/README.md) include the [OpenAPI contract](schemas/openapi.json), [public tools](schemas/public-tools.json), [creator tools](schemas/creator-tools.json) and [MCP server card](schemas/server-card.json).
 - [Development and checks](docs/development.md) explains the offline tests and optional live comparison.
 - [Website](https://launchmynft.io) · [API documentation](https://docs.launchmynft.io/api) · [Discovery document](https://launchmynft.io/llms.txt)
