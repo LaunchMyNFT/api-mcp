@@ -35,6 +35,7 @@ const publicTable = table(publicTools, 'Public tool')
 const reference = [
   '# MCP tool reference',
   'Generated from the [interface snapshots](../schemas/README.md). Use `tools/list` on your connection to check availability. See [Creator setup and permissions](creator.md) before making changes.',
+  '**Before transferring artwork**, check that `inspect_draft` and `publish_draft` are available. If either is missing, wait. Older versions may publish immediately. See [artwork preparation](creator.md#prepare-artwork-for-a-new-collection).',
   '## Public tools',
   'These reads are available on both connectors. The public endpoint requires no sign-in.',
   publicTable,
@@ -44,8 +45,10 @@ const reference = [
   '## Optional Creator tools',
   `The following ${optional.length} tools require private staging. See [local uploads](local-artwork.md) for the file transfer workflow.`,
   table(hosted.filter(t => optional.includes(t.name)), 'Optional tool'),
+  '## Server descriptions without private staging',
+  'These quotes help identify the connected version. Wait for private staging before transferring any files.',
   ...Object.entries(standardDescriptions).map(([name, description]) =>
-    `With private staging disabled, \`${name}\` has these instructions. ${cell(description)}`)
+    `\`${name}\`\n\n> ${cell(description)}`)
 ].join('\n\n') + '\n'
 
 let readme = read('README.md')

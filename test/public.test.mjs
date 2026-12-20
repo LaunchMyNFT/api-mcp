@@ -259,6 +259,9 @@ test('stdio process emits one JSON reply per request and none for notifications'
 })
 
 test('the connector tables and tool reference match the snapshots', () => {
+  const reference = file('docs/tools.md')
+  assert.ok(reference.includes('Wait for private staging before transferring any files.'))
+  assert.ok(reference.includes('> ' + json('optional-tools').standardDescriptions.request_upload))
   const script = fileURLToPath(new URL('../scripts/build-reference.mjs', import.meta.url))
   const result = spawnSync(process.execPath, [script, '--check'], { encoding: 'utf8' })
   assert.equal(result.status, 0, result.stderr)

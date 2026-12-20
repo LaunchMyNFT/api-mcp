@@ -2,6 +2,8 @@
 
 Generated from the [interface snapshots](../schemas/README.md). Use `tools/list` on your connection to check availability. See [Creator setup and permissions](creator.md) before making changes.
 
+**Before transferring artwork**, check that `inspect_draft` and `publish_draft` are available. If either is missing, wait. Older versions may publish immediately. See [artwork preparation](creator.md#prepare-artwork-for-a-new-collection).
+
 ## Public tools
 
 These reads are available on both connectors. The public endpoint requires no sign-in.
@@ -67,4 +69,10 @@ The following 8 tools require private staging. See [local uploads](local-artwork
 | `validate_draft` | Validate this revision. Resolve unmatched rows, review any omitted fields and show the creator the cover, names, traits, copies, supply, storage and royalties. Every edit requires fresh validation. |
 | `publish_draft` | Only after the creator explicitly approves this validated revision. Publishes original images including embedded metadata and public IPFS metadata, potentially permanently. Launching requires separate approval. Retry only this revision after an interruption. |
 
-With private staging disabled, `request_upload` has these instructions. Prepare a 24-hour artwork request. Use its id with upload_artwork for approved chat attachments or public image URLs. Otherwise give the creator the private link to drop images with optional JSON or CSV into private staging. Check upload_status afterward.
+## Server descriptions without private staging
+
+These quotes help identify the connected version. Wait for private staging before transferring any files.
+
+`request_upload`
+
+> Prepare a 24-hour artwork request. Use its id with upload_artwork for approved chat attachments or public image URLs. Otherwise give the creator the private link to drop images with optional JSON or CSV into private staging. Check upload_status afterward.
