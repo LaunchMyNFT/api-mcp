@@ -40,6 +40,7 @@ test('100 images stay local during check and then go straight to private storage
   assert.equal(result.cover, '001.png')
   assert.equal(result.prepare.count, 100)
   assert.equal(result.prepare.bytes, 1300)
+  const send = ['send', dir, result.prepare.manifestHash, 'none']
   const puts = new Set()
   let interrupted = false
   const request = async (url, init) => {
@@ -62,21 +63,22 @@ test('100 images stay local during check and then go straight to private storage
     puts.add(i)
     return new Response()
   }
-  await assert.rejects(run(['send', dir], [code], request), e => /stopped at file 15/.test(e.message) && !e.message.includes(code))
+  await assert.rejects(run(send, [code], request), e => /stopped at file 15/.test(e.message) && !e.message.includes(code))
   assert.equal(puts.size, 14)
-  assert.equal((await run(['send', dir], [code], request)).staged, 100)
+  assert.equal((await run(send, [code], request)).staged, 100)
   assert.equal(puts.size, 100)
 })
 
 test('rejects wrong destinations, changed files and mismatched image types before any PUT', async t => {
   const dir = await folder(t, 1)
+  const send = ['send', dir, (await run(['check', dir])).prepare.manifestHash, 'none']
   for (const url of [destination(0).replace('.r2.', '.test.'), destination(0).replace('staging', 'public'), destination(1), 'http://example.com']) {
     let calls = 0
-    await assert.rejects(run(['send', dir], [code], async () => { calls++; return Response.json({ urls: [url] }) }))
+    await assert.rejects(run(send, [code], async () => { calls++; return Response.json({ urls: [url] }) }))
     assert.equal(calls, 1)
   }
   let calls = 0
-  await assert.rejects(run(['send', dir], [code], async () => {
+  await assert.rejects(run(send, [code], async () => {
     calls++
     await writeFile(join(dir, '001.png'), Buffer.from('changed file'))
     return Response.json({ urls: [destination(0)] })
@@ -104,8 +106,9 @@ test('same-stem JSON is checked offline and the exact ordered fields are staged 
   assert.equal(custom, 1)
   const items = [null, fields]
   assert.equal(prepare.metadataHash, createHash('sha256').update(JSON.stringify(items)).digest('hex'))
+  const send = ['send', dir, prepare.manifestHash, prepare.metadataHash]
   const posted = []
-  const result = await run(['send', dir], [code], async (url, init) => {
+  const result = await run(send, [code], async (url, init) => {
     posted.push(url)
     if (posted.length === 1) {
       assert.equal(url, 'https://creator-uploads.launchmynft.io/metadata')
@@ -117,7 +120,7 @@ test('same-stem JSON is checked offline and the exact ordered fields are staged 
   })
   assert.equal(result.staged, 2)
   assert.equal(posted.length, 2)
-  await assert.rejects(run(['send', dir], [code], async () => new Response(null, { status: 409 })), /stopped/)
+  await assert.rejects(run(send, [code], async () => new Response(null, { status: 409 })), /stopped/)
 })
 
 test('reject orphan, ambiguous or misdirected sidecars, unsupported fields, repeated traits and oversized JSON', async t => {
@@ -137,4 +140,27 @@ test('reject orphan, ambiguous or misdirected sidecars, unsupported fields, repe
   await writeFile(path, '{}')
   await writeFile(join(dir, '001.jpg'), Buffer.from('ffd8ffe0', 'hex'))
   await assert.rejects(check, /exactly one/)
+})
+
+test('changed, added or removed sidecars and changed images stop before any transfer, including resume', async t => {
+  const dir = await folder(t, 1)
+  const path = join(dir, '001.json')
+  const command = async () => {
+    const { prepare } = await run(['check', dir])
+    return ['send', dir, prepare.manifestHash, prepare.metadataHash ?? 'none']
+  }
+  let calls = 0
+  const blocked = send => assert.rejects(run(send, [code], async () => { calls++ }), /since approval/)
+  const plain = await command()
+  await writeFile(path, '{"name":"Blue"}')
+  await blocked(plain)
+  const approved = await command()
+  await assert.rejects(run(approved, [code], async () => { throw Error('interrupted') }), /stopped/)
+  await writeFile(path, '{"name":"Red"}')
+  await blocked(approved)
+  await rm(path)
+  await blocked(approved)
+  await writeFile(join(dir, '001.png'), png)
+  await blocked(plain)
+  assert.equal(calls, 0)
 })

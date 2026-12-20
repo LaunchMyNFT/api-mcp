@@ -11,7 +11,7 @@ const service = 'https://creator-uploads.launchmynft.io/tickets'
 const types = { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' }
 const sha = data => createHash('sha256').update(data).digest('hex')
 const refuse = message => { throw new Error(message) }
-const usage = 'Use node scripts/local-artwork.mjs check FOLDER or send FOLDER with the transfer code on stdin.'
+const usage = 'Use node scripts/local-artwork.mjs check FOLDER or send FOLDER MANIFEST_HASH METADATA_HASH_OR_none with the transfer code on stdin.'
 
 async function read(path) {
   const stat = await lstat(path)
@@ -48,7 +48,7 @@ const stem = name => normalized(name).replace(/\.[^.]+$/, '')
 const sidecarLimit = 450 * 1024
 
 function metadata(bytes, image) {
-  const bad = () => refuse('Check JSON for ' + image + '. Use the supported fields and a matching image filename.')
+  const bad = () => refuse('Check JSON sidecar. Use the supported fields and a matching image filename.')
   const text = (s, max) => typeof s === 'string' && s.trim() && s.length <= max && !s.includes('\0')
   let row
   try { row = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) } catch { bad() }
@@ -121,11 +121,14 @@ function target(value, ticket, index) {
 }
 
 export async function run(args, stdin = process.stdin, request = fetch) {
-  const [action, folder] = args
-  if (!['check', 'send'].includes(action) || args.length !== 2 || !folder) refuse(usage)
+  const [action, folder, expected, metadataHash] = args
   if (action === 'send' && stdin.isTTY) refuse('Use non-interactive standard input so the private transfer code cannot echo.')
+  if (!['check', 'send'].includes(action) || args.length !== (action === 'check' ? 2 : 4) || !folder) refuse(usage)
   const { base, names, files, items, summary } = await inspect(folder)
   if (action === 'check') return { prepare: summary, cover: names[0], order: names, custom: items.filter(Boolean).length }
+  if (expected !== summary.manifestHash || metadataHash !== (summary.metadataHash ?? 'none')) {
+    refuse('Folder changed since approval. Check the artwork and metadata again before starting a new request.')
+  }
   let input = ''
   for await (const chunk of stdin) {
     input += chunk

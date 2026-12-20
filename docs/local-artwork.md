@@ -28,10 +28,10 @@ Pass all values inside the helper's `prepare` object to `prepare_upload` along w
 
 ## 3. Send the images privately
 
-Run the following command in the same working directory. Supply the transfer code on standard input, then close standard input. Use your process runner's input option. The helper refuses interactive input to avoid echoing the code. Keep the code out of command arguments, shell history, logs, public messages and files.
+Run the following command in the same working directory. Replace the placeholders with the approved `manifestHash` and `metadataHash` from step 1. Use the literal `none` as the last argument if there were no sidecars. The helper checks both locally before contacting the service. Keep those original values for retries. Supply the transfer code on standard input, then close standard input. Use your process runner's input option. The helper refuses interactive input to avoid echoing the code. Keep the code out of command arguments, shell history, logs, public messages and files.
 
 ```sh
-node scripts/local-artwork.mjs send ./art
+node scripts/local-artwork.mjs send ./art MANIFEST_HASH METADATA_HASH_OR_none
 ```
 
 The helper checks the folder again, stages any ordered metadata through the transfer service, exchanges the code and ordered file hashes, formats and sizes for short-lived PUT URLs, and sends images directly to private R2 storage. It requests URLs ten files at a time. It does not receive a wallet or storage key. If interrupted, rerun with the same code and unchanged files. Existing objects are skipped and checked again before publication. Request a new upload if the folder, copies or upload method changes or the 24-hour request expires.
