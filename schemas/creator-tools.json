@@ -37,6 +37,53 @@
       }
     },
     {
+      "name": "add_creator_wallet",
+      "title": "Add another creator wallet",
+      "description": "When the user asks to add a wallet, create a one-time link and separate code for this connection. Show both privately in this chat. Only the new wallet signs. Replaces any pending link.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
+      }
+    },
+    {
+      "name": "disconnect_creator_wallet",
+      "title": "Disconnect this creator wallet",
+      "description": "Remove the selected wallet from all chats using this connection. Confirm its full address with the user first. Removing the last wallet ends the connection. Agent approvals stay in place.",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": false
+      },
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "creatorWallet",
+          "confirmDisconnect"
+        ],
+        "properties": {
+          "creatorWallet": {
+            "type": "string",
+            "description": "The exact selected creator address."
+          },
+          "confirmDisconnect": {
+            "type": "boolean",
+            "description": "True only after the user confirms disconnecting this wallet."
+          },
+          "walletRef": {
+            "type": "string",
+            "description": "Use the walletRef from switch_creator_wallet. Required after linking another wallet."
+          }
+        }
+      }
+    },
+    {
       "name": "list_my_collections",
       "title": "List my collections",
       "description": "Lists collection pages the connected wallet currently owns, including hidden and received pages, with stored mint counts and supply. No agent approval needed. Pass nextCursor as cursor until null, even after an empty page. For received pages use readId for reads only.",
