@@ -17,6 +17,7 @@ const ready = { jsonrpc: '2.0', method: 'notifications/initialized' }
 test('the registry lists only the public remote and requires no credentials', () => {
   const listing = JSON.parse(file('server.json'))
   const card = json('server-card')
+  assert.ok(card.description.length <= 100)
   assert.equal(listing.name, 'io.github.LaunchMyNFT/collections')
   assert.equal(listing.title, card.title)
   assert.equal(listing.websiteUrl, 'https://github.com/LaunchMyNFT/api-mcp')
