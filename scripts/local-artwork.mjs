@@ -78,6 +78,7 @@ function target(value, ticket, index) {
 export async function run(args, stdin = process.stdin, request = fetch) {
   const [action, folder] = args
   if (!['check', 'send'].includes(action) || args.length !== 2 || !folder) refuse(usage)
+  if (action === 'send' && stdin.isTTY) refuse('Use non-interactive standard input so the private transfer code cannot echo.')
   const { base, names, files, summary } = await inspect(folder)
   if (action === 'check') return { prepare: summary, cover: names[0], order: names }
   let input = ''

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
+import { spawnSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import { run } from '../scripts/local-artwork.mjs'
 
@@ -15,6 +17,22 @@ async function folder(t, count) {
   for (let i = count; i > 0; --i) await writeFile(join(dir, String(i).padStart(3, '0') + '.png'), Buffer.concat([png, Buffer.from([i])]))
   return dir
 }
+
+test('CLI check orders supported formats locally and send refuses a terminal that could echo the code', async t => {
+  const dir = await folder(t, 0)
+  const headers = {
+    'b.png': png,
+    'A.JPEG': Buffer.from('ffd8ffe0', 'hex'),
+    'D.webp': Buffer.from('RIFF0000WEBP'),
+    'C.gif': Buffer.from('GIF89a')
+  }
+  for (const [name, bytes] of Object.entries(headers)) await writeFile(join(dir, name), bytes)
+  const script = fileURLToPath(new URL('../scripts/local-artwork.mjs', import.meta.url))
+  const cli = spawnSync(process.execPath, [script, 'check', dir], { encoding: 'utf8' })
+  assert.equal(cli.status, 0, cli.stderr)
+  assert.deepEqual(JSON.parse(cli.stdout).order, ['A.JPEG', 'b.png', 'C.gif', 'D.webp'])
+  await assert.rejects(run(['send', dir], { isTTY: true }), /cannot echo/)
+})
 
 test('100 images stay local during check and then go straight to private storage in order, resuming a failed batch', async t => {
   const dir = await folder(t, 100)
