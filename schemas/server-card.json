@@ -3,7 +3,7 @@
   "name": "io.launchmynft/collections",
   "title": "LaunchMyNFT",
   "version": "1.0.0",
-  "description": "Search LaunchMyNFT guides and NFT collections. Check live Solana mint prices, schedules and eligibility. Read-only.",
+  "description": "Search guides and NFT collections. Check live Solana prices, dates and eligibility. Read-only.",
   "remotes": [
     {
       "type": "streamable-http",
