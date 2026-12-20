@@ -133,6 +133,8 @@ Chat accepts one source, up to 50 images, 50 MiB total and 100 attachments inclu
 
 Use PNG, JPEG, GIF or WebP up to 10 MiB and 40 million pixels each. The maximum supply including copies is 500. Chat keeps attachment order. Website imports sort by path, ignoring case, and skip hidden files. The first image starts as the cover. A copy shares its image’s custom metadata. Missing names use your prefix and sequential item numbers.
 
+Each connector request must fit 256 KiB including the JSON-RPC envelope, inline metadata and attachment references. For larger requests use the website link or attach a metadata file.
+
 For inline metadata, supply one object per image in order. Use `{}` for defaults. Omit `metadata` when attaching JSON or CSV. For example, call `upload_artwork` with the following arguments.
 
 ```json
