@@ -43,26 +43,71 @@ function raster(data, ext) {
   return ext === 'webp' && hex.startsWith('52494646') && hex.slice(16) === '57454250'
 }
 
+const normalized = name => name.normalize('NFC').toLowerCase()
+const stem = name => normalized(name).replace(/\.[^.]+$/, '')
+const sidecarLimit = 450 * 1024
+
+function metadata(bytes, image) {
+  const bad = () => refuse('Check JSON for ' + image + '. Use the supported fields and a matching image filename.')
+  const text = (s, max) => typeof s === 'string' && s.trim() && s.length <= max && !s.includes('\0')
+  let row
+  try { row = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) } catch { bad() }
+  if (!row || typeof row !== 'object' || Array.isArray(row) ||
+      Object.keys(row).some(k => !['name', 'description', 'image', 'attributes', 'external_url'].includes(k))) bad()
+  const { image: hint, ...fields } = row
+  if (hint !== undefined && (!text(hint, 300) || normalized(hint) !== normalized(image))) bad()
+  if (fields.name !== undefined && !text(fields.name, 128)) bad()
+  if (fields.description !== undefined && !text(fields.description, 2000)) bad()
+  if (fields.external_url !== undefined) {
+    const u = fields.external_url
+    if (!text(u, 512) || !URL.canParse(u) || new URL(u).protocol !== 'https:' || new URL(u).username || new URL(u).password) bad()
+  }
+  if (fields.attributes !== undefined) {
+    const seen = new Set()
+    if (!Array.isArray(fields.attributes) || fields.attributes.length > 64) bad()
+    for (const item of fields.attributes) {
+      if (!item || !text(item.trait_type, 80) || seen.has(normalized(item.trait_type)) ||
+          Object.keys(item).length !== 2 || (!Number.isFinite(item.value) && !text(item.value, 256))) bad()
+      seen.add(normalized(item.trait_type))
+    }
+  }
+  return fields
+}
+
 async function inspect(folder) {
   const base = resolve(folder)
   if (await realpath(base) !== base || !(await lstat(base)).isDirectory()) refuse('Use the real folder path without links.')
-  const names = await readdir(base)
-  if (!names.length || names.length > 500) refuse('Choose 1–500 images.')
-  const normalized = name => name.normalize('NFC').toLowerCase()
-  if (new Set(names.map(normalized)).size !== names.length) refuse('Use unique filenames, ignoring case.')
+  const entries = await readdir(base)
+  const names = entries.filter(n => !/\.json$/i.test(n))
+  const sidecars = entries.filter(n => /\.json$/i.test(n))
+  if (!names.length || names.length > 500 || sidecars.length > 500) refuse('Choose 1–500 images with optional matching JSON.')
+  if (new Set(entries.map(normalized)).size !== entries.length) refuse('Use unique filenames, ignoring case.')
   names.sort((a, b) => normalized(a) < normalized(b) ? -1 : normalized(a) > normalized(b) ? 1 : 0)
+  const items = Array(names.length).fill(null)
+  let total = 0
+  for (const file of sidecars) {
+    const matches = names.filter(n => stem(n) === stem(file))
+    if (matches.length !== 1 || file.startsWith('.')) refuse('Each JSON file must match exactly one image by filename stem.')
+    const data = await read(join(base, file))
+    total += data.length
+    if (total > sidecarLimit) refuse('Use at most 450 KiB of JSON.')
+    items[names.indexOf(matches[0])] = metadata(data, matches[0])
+  }
+  const custom = sidecars.length ? JSON.stringify(items) : undefined
+  if (custom && Buffer.byteLength(custom) > sidecarLimit) refuse('Reduce metadata to 450 KiB.')
   const files = []
   let bytes = 0
   for (const name of names) {
     const ext = /^[^.\x00-\x1f].*\.(png|jpg|jpeg|gif|webp)$/.exec(normalized(name))?.[1]?.replace('jpeg', 'jpg')
-    if (!ext) refuse('Choose a flat folder of PNG, JPEG, GIF or WebP images only. Remove hidden files and sidecars.')
+    if (!ext) refuse('Choose a flat folder of PNG, JPEG, GIF or WebP images with optional matching JSON. Remove hidden files.')
     const data = await read(join(base, name))
     if (!raster(data, ext)) refuse('File ' + (files.length + 1) + ' does not match its extension.')
     bytes += data.length
     if (bytes > 1024 ** 3) refuse('Choose at most 1 GiB of artwork.')
     files.push([ext, data.length, sha(data)])
   }
-  return { base, names, files, summary: { count: names.length, bytes, manifestHash: sha(JSON.stringify(files)) } }
+  return { base, names, files, items, summary: { count: names.length, bytes, manifestHash: sha(JSON.stringify(files)),
+    ...(custom ? { metadataHash: sha(custom) } : {}) } }
 }
 
 function target(value, ticket, index) {
@@ -79,8 +124,8 @@ export async function run(args, stdin = process.stdin, request = fetch) {
   const [action, folder] = args
   if (!['check', 'send'].includes(action) || args.length !== 2 || !folder) refuse(usage)
   if (action === 'send' && stdin.isTTY) refuse('Use non-interactive standard input so the private transfer code cannot echo.')
-  const { base, names, files, summary } = await inspect(folder)
-  if (action === 'check') return { prepare: summary, cover: names[0], order: names }
+  const { base, names, files, items, summary } = await inspect(folder)
+  if (action === 'check') return { prepare: summary, cover: names[0], order: names, custom: items.filter(Boolean).length }
   let input = ''
   for await (const chunk of stdin) {
     input += chunk
@@ -90,6 +135,13 @@ export async function run(args, stdin = process.stdin, request = fetch) {
   if (!/^[a-f0-9]{48}$/.test(ticket)) refuse('Supply the transfer code from prepare_upload on stdin.')
   let index = 0
   try {
+    if (summary.metadataHash) {
+      const result = await request('https://creator-uploads.launchmynft.io/metadata', {
+        method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ticket, items }), signal: AbortSignal.timeout(30_000)
+      })
+      if (!result.ok) refuse('Metadata changed.')
+    }
     for (let start = 0; start < files.length; start += 10) {
       const response = await request(service, {
         method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json' },
@@ -117,7 +169,7 @@ export async function run(args, stdin = process.stdin, request = fetch) {
     // Transport exceptions can contain presigned URLs.
     refuse('Transfer stopped at file ' + (index + 1) + '. Check the code and folder. Resume with the same inputs. If they changed, start a new request.')
   }
-  return { staged: index, ...summary, next: 'Confirm publication with the creator, then call complete_upload with the request id.' }
+  return { staged: index, ...summary, next: 'Call complete_upload with the request id to verify privately. Review with inspect_draft before requesting publication approval.' }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -85,13 +85,56 @@ test('rejects wrong destinations, changed files and mismatched image types befor
   await assert.rejects(run(['check', dir]), /extension/)
 })
 
-test('refuses sidecars, hidden files and links without reading the target', async t => {
+test('refuses malformed sidecars, hidden files and links without reading the target', async t => {
   const dir = await folder(t, 1)
   for (const name of ['001.json', '.hidden.png']) {
     await writeFile(join(dir, name), png)
-    await assert.rejects(run(['check', dir]), /flat folder/)
+    await assert.rejects(run(['check', dir]), /flat folder|Check JSON/)
     await rm(join(dir, name))
   }
   await symlink('001.png', join(dir, '002.png'))
   await assert.rejects(run(['check', dir]), /links/)
+})
+
+test('same-stem JSON is checked offline and the exact ordered fields are staged privately before PUT', async t => {
+  const dir = await folder(t, 2)
+  const fields = { name: 'Drop', description: 'Blue', attributes: [{ trait_type: 'Height', value: 3 }] }
+  await writeFile(join(dir, '002.JSON'), JSON.stringify({ ...fields, image: '002.png' }))
+  const { prepare, custom } = await run(['check', dir])
+  assert.equal(custom, 1)
+  const items = [null, fields]
+  assert.equal(prepare.metadataHash, createHash('sha256').update(JSON.stringify(items)).digest('hex'))
+  const posted = []
+  const result = await run(['send', dir], [code], async (url, init) => {
+    posted.push(url)
+    if (posted.length === 1) {
+      assert.equal(url, 'https://creator-uploads.launchmynft.io/metadata')
+      assert.equal(init.redirect, 'error')
+      assert.deepEqual(JSON.parse(init.body), { ticket: code, items })
+      return Response.json({ ok: true })
+    }
+    return Response.json({ urls: [null, null] })
+  })
+  assert.equal(result.staged, 2)
+  assert.equal(posted.length, 2)
+  await assert.rejects(run(['send', dir], [code], async () => new Response(null, { status: 409 })), /stopped/)
+})
+
+test('reject orphan, ambiguous or misdirected sidecars, unsupported fields, repeated traits and oversized JSON', async t => {
+  const dir = await folder(t, 1)
+  const check = () => run(['check', dir])
+  await writeFile(join(dir, 'missing.json'), '{}')
+  await assert.rejects(check, /exactly one/)
+  await rm(join(dir, 'missing.json'))
+  const path = join(dir, '001.json')
+  for (const row of [{ image: '002.png' }, { properties: {} }, { external_url: 'file:///bad' }, { name: '' },
+    { attributes: [{ trait_type: 'X', value: 1 }, { trait_type: 'x', value: 2 }] }]) {
+    await writeFile(path, JSON.stringify(row))
+    await assert.rejects(check, /Check JSON/)
+  }
+  await writeFile(path, ' '.repeat(451 * 1024))
+  await assert.rejects(check, /450 KiB/)
+  await writeFile(path, '{}')
+  await writeFile(join(dir, '001.jpg'), Buffer.from('ffd8ffe0', 'hex'))
+  await assert.rejects(check, /exactly one/)
 })

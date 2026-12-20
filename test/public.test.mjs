@@ -30,8 +30,8 @@ test('both interfaces share the three public definitions and all creator tools a
   assert.deepEqual(tools.map(t => t.name), publicNames)
   const hosted = json('creator-tools').tools
   const guide = file('docs/creator.md')
-  assert.equal(new Set(hosted.map(t => t.name)).size, 30)
-  assert.equal(hosted.length, 30)
+  assert.equal(new Set(hosted.map(t => t.name)).size, 36)
+  assert.equal(hosted.length, 36)
   assert.equal(hosted.some(t => t.name === 'set_phases'), false)
   for (const name of ['add_phase', 'edit_phase', 'delete_phase']) {
     const { inputSchema } = hosted.find(t => t.name === name)
@@ -59,11 +59,20 @@ test('only Creator declares file inputs and supports the two artwork sources', (
   const finish = all.find(t => t.name === 'complete_upload')
   assert.deepEqual(local.inputSchema.required, ['id', 'count', 'bytes', 'manifestHash'])
   assert.deepEqual(finish.inputSchema.required, ['id'])
-  assert.equal(finish.annotations.destructiveHint, true)
+  assert.equal(finish.annotations.destructiveHint, false)
+  assert.ok(local.inputSchema.properties.metadataHash)
+  const publish = all.find(t => t.name === 'publish_draft')
+  assert.equal(publish.annotations.destructiveHint, true)
+  assert.deepEqual(publish.inputSchema.required, ['id', 'revision', 'confirmPublic'])
+  assert.deepEqual(publish.inputSchema.properties.confirmPublic.enum, [true])
+  for (const op of ['match_metadata', 'edit_metadata', 'bulk_edit_metadata', 'validate_draft']) {
+    assert.ok(all.find(t => t.name === op).inputSchema.required.includes('revision'))
+  }
+  assert.equal(inputSchema.properties.metadata.type, 'array')
   assert.match(local.description, /local file and shell access/)
   assert.match(file('docs/local-artwork.md'), /complete_upload/)
   assert.deepEqual(_meta['openai/fileParams'], ['files'])
-  assert.equal(annotations.destructiveHint, true)
+  assert.equal(annotations.destructiveHint, false)
   assert.deepEqual(inputSchema.required, ['id'])
   const { files, imageUrls, storage } = inputSchema.properties
   assert.equal(files.type, 'array')

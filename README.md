@@ -7,7 +7,7 @@ Search NFT collections, look up mint pages and check live Solana sale phases. Si
 | Connector | Server URL | Access |
 | --- | --- | --- |
 | [LaunchMyNFT](#connect-an-mcp-client) | `https://launchmynft.io/mcp` | 3 public, read-only tools. No sign-in |
-| [LaunchMyNFT Creator](docs/creator.md) | `https://launchmynft.io/mcp/agent` | 28 standard tools and 2 optional local upload tools. Wallet sign-in required |
+| [LaunchMyNFT Creator](docs/creator.md) | `https://launchmynft.io/mcp/agent` | 28 standard tools and 8 optional draft and local upload tools. Wallet sign-in required |
 
 **LaunchMyNFT Creator includes all three public tools.** If you already use it, you can skip the public connector. Connecting shares private data with the app, including hidden pages and verified allowlists. Edits and spending still require the relevant permissions.
 
@@ -62,6 +62,8 @@ To embed a read in your own application, import [the REST helper](src/collection
 - **Chat** — send supported attachments or public image links, or use the private website link. See the [chat upload guide](docs/creator.md#prepare-artwork-for-a-new-collection).
 - **Coding agent with access to your files and terminal** — use the [local folder helper](docs/local-artwork.md) when Creator lists `prepare_upload` and `complete_upload`. Image bytes travel straight from your machine to private R2 storage.
 
+Check that Creator lists `inspect_draft` and `publish_draft` before transferring files. Both paths support custom metadata. Staging stays private until you approve publication. Launch is a separate decision.
+
 ## Run the local adapter
 
 For clients that start a process over standard input and output, point the client at [src/stdio.mjs](src/stdio.mjs). Replace the sample path with the absolute path to your checkout.
@@ -83,7 +85,7 @@ The local process forwards the three public reads to the REST API. It needs inte
 
 - [MCP Registry manifest](server.json) describes the hosted, read-only connector. Only this connector is intended for public directories.
 - [Public API guide](docs/public-api.md) covers identifiers, search limits, prices, eligibility, errors and examples.
-- [LaunchMyNFT Creator guide](docs/creator.md) covers all 30 hosted tools, permissions, connecting, revocation and interrupted operations.
+- [LaunchMyNFT Creator guide](docs/creator.md) covers all 36 hosted tools, permissions, connecting, revocation and interrupted operations.
 - [Schemas](schemas/README.md) include the [OpenAPI contract](schemas/openapi.json), [public tools](schemas/public-tools.json), [creator tools](schemas/creator-tools.json) and [MCP server card](schemas/server-card.json).
 - [Development and checks](docs/development.md) explains the offline tests and optional live comparison.
 - [Website](https://launchmynft.io) · [API documentation](https://docs.launchmynft.io/api) · [Discovery document](https://launchmynft.io/llms.txt)
