@@ -74,6 +74,15 @@ test('only Creator declares file inputs and supports the two artwork sources', (
   for (const op of ['match_metadata', 'edit_metadata', 'bulk_edit_metadata', 'validate_draft']) {
     assert.ok(all.find(t => t.name === op).inputSchema.required.includes('revision'))
   }
+  for (const op of ['edit_metadata', 'bulk_edit_metadata']) {
+    const schema = all.find(t => t.name === op).inputSchema
+    const { copies } = schema.properties
+    assert.equal(copies.type, 'integer')
+    assert.equal(copies.minimum, 1)
+    assert.equal(copies.maximum, 500)
+    assert.ok(!schema.required.includes('copies'))
+    assert.ok(!schema.required.includes('fields'))
+  }
   assert.equal(inputSchema.properties.metadata.type, 'array')
   assert.match(local.description, /local file and shell access/)
   assert.match(file('docs/local-artwork.md'), /complete_upload/)
