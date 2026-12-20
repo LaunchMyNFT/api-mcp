@@ -7,11 +7,15 @@ Connect once to access 30 standard tools, including the three public reads. Eigh
 ## Connect and control access
 
 1. Add the URL above to your MCP client. If it asks for a name, use **LaunchMyNFT Creator**. Start sign-in from that app. If the site says your wallet cannot connect, use the public server for public reads.
-2. Check the site domain, app, callback, network, creator address and separate agent address in the wallet message. Only continue if you initiated this connection. Never paste a private key, recovery phrase or OAuth token into chat.
+2. Choose **Read only** (the default) to browse or **Read and manage** to approve your agent in the same wallet message. For management, choose 30, 90 or 365 days. If the site needs you to sign in first, your wallet may also show a sign-in prompt. Check the site domain, app, callback, network, creator address and separate agent address in the wallet message. Only continue if you initiated this connection. Never paste a private key, recovery phrase or OAuth token into chat.
 3. Ask for your collections. A connection can read all pages the wallet currently owns on this network, including received and hidden pages. It can see private content such as verified allowlists. Only connect an app you trust with this data.
 4. To stop access, open [Your agents](https://launchmynft.io/agents), sign in with that wallet via **Your agents → Show**, then choose **Connected apps → Show**. Choose **Disconnect this wallet** for the matching app and connection code. Review agent approvals and collection delegations separately. Ending a connection leaves published files and on-chain activity in place.
 
-A client's prompt to allow a tool call controls that client. The website checks wallet identity and permissions separately. Connecting gives owner reads without per-collection approval, agent approval or funding. Existing management permissions can still apply. Confirm the intended scope and cost before a write.
+A client's prompt to allow a tool call controls that client. The website checks wallet identity and permissions separately. Connecting gives owner reads without per-collection approval, agent approval or funding. Read-only access blocks changes, uploads and spending for that wallet on this connection, even if another app has management access.
+
+Management activates when the app finishes connecting. The approval belongs to the wallet’s agent and other management connections can use it. Choosing a shorter duration caps this connection and preserves any longer agent approval. An app connection lasts at most 90 days, even with a 365-day agent approval. If management expires first, the wallet keeps read access for the rest of the connection. Older connections keep their existing permissions. To limit an older connection, disconnect it and connect again.
+
+On new collections, the agent becomes a delegate with access to sales, prices and payouts until removed. Existing collections can still require delegation. Confirm the intended scope and cost before a write.
 
 ## Choose a creator wallet
 
@@ -19,7 +23,7 @@ A client's prompt to allow a tool call controls that client. The website checks 
 
 1. Call `list_creator_wallets` to see the authorized addresses and the connection code.
 2. Ask “Add another wallet.” The assistant calls `add_creator_wallet` with no arguments. It should show a private link and a separate eight-character code. A new request replaces the previous one. You can connect up to ten wallets.
-3. Open the link on `launchmynft.io` within ten minutes. Use only the link and code from your own chat. Never forward them or put the code in the URL. Connect the wallet to add, enter the code and choose **Review access**. Check the app, connection, addresses and network before signing with that wallet. Other wallets can stay offline.
+3. Open the link on `launchmynft.io` within ten minutes. Use only the link and code from your own chat. Never forward them or put the code in the URL. Connect the wallet to add, enter the code and choose **Review access**. Choose access for this wallet separately. It defaults to **Read only**. Check the app, connection, addresses and network before signing with that wallet. Other wallets can stay offline.
 4. List wallets again. Call `switch_creator_wallet` with the full `creatorWallet` address the user chose. Include its returned `walletRef` in every wallet-specific call, including the examples below. Omit it when listing, adding or switching wallets and for public reads. If your client has cached an older list of tools, refresh it first.
 
 **Every chat using the connection can access every linked wallet.** The selection applies to the calls in that chat. Each creator keeps separate approvals, delegations, balance and agent. Before a change, check `agent_status.owner` and confirm the intended address and action with the creator.
@@ -69,13 +73,13 @@ For a full list omit `wallet`. Follow `nextCursor` with the same collection ID, 
 
 ## Launch and manage
 
-Start with `agent_status`. Verify the agent address and approval status. Page permissions and on-chain authority can differ. Check the specific action before proceeding.
+Start with `agent_status`. If `access` is `read`, stop and tell the creator how to reconnect with **Read and manage**. For an added wallet, disconnect and link that wallet again. A separate agent approval cannot upgrade a read-only connection. For management, check the agent address, approval status and any `managementUntil` deadline. Page permissions and on-chain authority can differ. Check the specific action before proceeding.
 
 ### If an edit is blocked
 
 If the site says “This wallet cannot edit this collection” before signing, check `agent_status` and use `read_collection` with `what` set to `delegates`. For an existing mint machine owned directly by the creator, offer `join_collection` when delegation is missing.
 
-1. If approval is missing, give the creator the `approveLink` from `agent_status` and check again.
+1. If management is allowed and approval is missing, give the creator the `approveLink` from `agent_status` and check again.
 2. Explain that delegation grants ongoing management beyond this edit and may cost the creator SOL. Ask before requesting it.
 3. With consent, call `join_collection` once with the same `collectionId`. Give the creator the returned `link` to review. Keep the request `id`.
 4. Use `owner_request` with that `id`. Wait for `done`, recheck the collection and confirm the change with the creator before retrying.
