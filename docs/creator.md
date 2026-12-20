@@ -2,7 +2,7 @@
 
 **Wallet sign-in required** · `https://launchmynft.io/mcp/agent` · Streamable HTTP with OAuth
 
-Connect once to use all 28 tools, including the three public reads. For public questions alone, use [LaunchMyNFT](../README.md#connect-an-mcp-client) without signing in.
+Connect once to access 28 standard tools, including the three public reads. Two additional tools are available when local folder transfer is enabled. For public questions alone, use [LaunchMyNFT](../README.md#connect-an-mcp-client) without signing in.
 
 ## Connect and control access
 
@@ -115,6 +115,12 @@ Buyers still pay for mints. The creator signs and pays for adding an NFT. Withdr
 
 Ask your app to prepare a collection with `request_upload`. Give it the name, symbol, description, item name prefix and royalty percentage. The request expires after 24 hours and requires the same app connection and creator wallet.
 
+**Choose the workflow by access.** A coding agent that can read the approved directory and run commands can follow the [local folder guide](local-artwork.md) when both `prepare_upload` and `complete_upload` are listed. Stage files privately, then approve publication. Keep credentials and local paths out of MCP. Use a new request to switch methods after reserving a folder.
+
+#### Chat and website uploads
+
+Use this route for attachments, image links and clients without local file and terminal access. Skip the command line. A path typed into chat cannot transfer a file.
+
 **Uploading makes the artwork public.** LMNFT hosts images by default. Choose IPFS for images only if you want it. Both options publish the metadata on IPFS, where it can remain available indefinitely. Confirm the files, cover, copies and storage before publishing. Launching takes a separate step.
 
 | Source | How to upload |
@@ -123,7 +129,7 @@ Ask your app to prepare a collection with `request_upload`. Give it the name, sy
 | Image links | Give the app direct, public HTTPS image links. It sends `imageUrls` to `upload_artwork`. Use only links you chose for this upload. |
 | Website | Open the private link from `request_upload` with the same creator wallet. Choose images, storage and copies. Use this option if your client cannot transfer attachments. |
 
-Direct uploads take the request `id` and exactly one source. Put the cover first. On the website, the first filename alphabetically is the cover. Use 1–50 PNG, JPEG, GIF or WebP images up to 50 MiB total. Attachments and URL imports allow up to 40 million decoded pixels per image, counting all frames. Use the website for animated PNGs. Each image gets the same number of copies, up to 500 items in total.
+Chat uploads take the request `id` and exactly one source. Put the cover first. On the website, the first filename alphabetically is the cover. Use 1–50 PNG, JPEG, GIF or WebP images up to 50 MiB total. Attachments and URL imports allow up to 40 million decoded pixels per image, counting all frames. Use the website for animated PNGs. Each image gets the same number of copies, up to 500 items in total.
 
 Example arguments for `upload_artwork` with image links
 
@@ -146,7 +152,9 @@ After uploading, check `upload_status` with the same ID. If a response is lost, 
 | Manage an existing page | `join_collection` | Let the creator review and sign the delegation |
 | Ask the creator | `ask_owner` | Explain the action and check the returned ID with `owner_request` |
 | Prepare artwork | `request_upload` | Keep the ID and private fallback link for the selected creator |
-| Upload artwork | `upload_artwork` | Confirm public release. Use chat files or direct image links for the same request |
+| Stage a local folder | `prepare_upload` | Coding agents only. Use the local helper’s exact summary and the request ID |
+| Publish a local folder | `complete_upload` | Coding agents only. Confirm publication after the helper finishes |
+| Upload artwork from chat | `upload_artwork` | Confirm public release. Use chat files or direct image links for the same request |
 | Get the launch inputs | `upload_status` | Use the original upload ID on the same connection. Wait for `ready` |
 | Launch a Core collection | `launch_collection` | Review supply, order, pricing plan, royalties, recipients and expected spend. The sale starts closed |
 | Add a phase | `add_phase` | Supply a new name and a price. Other sale phases keep their settings |

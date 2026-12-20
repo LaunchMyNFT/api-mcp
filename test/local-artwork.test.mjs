@@ -1,0 +1,79 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { createHash } from 'node:crypto'
+import { run } from '../scripts/local-artwork.mjs'
+
+const code = 'a'.repeat(48)
+const png = Buffer.from('89504e470d0a1a0a0000000d', 'hex')
+const destination = i => `https://${'b'.repeat(32)}.r2.cloudflarestorage.com/lmnft-creator-staging/v1/${code}/files/${i}?X-Amz-Signature=fake&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost%3Bif-none-match`
+async function folder(t, count) {
+  const dir = await mkdtemp(join(tmpdir(), 'local-artwork-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  for (let i = count; i > 0; --i) await writeFile(join(dir, String(i).padStart(3, '0') + '.png'), Buffer.concat([png, Buffer.from([i])]))
+  return dir
+}
+
+test('100 images stay local during check and then go straight to private storage in order, resuming a failed batch', async t => {
+  const dir = await folder(t, 100)
+  const result = await run(['check', dir], [], () => assert.fail('unexpected network'))
+  assert.equal(result.cover, '001.png')
+  assert.equal(result.prepare.count, 100)
+  assert.equal(result.prepare.bytes, 1300)
+  const puts = new Set()
+  let interrupted = false
+  const request = async (url, init) => {
+    assert.equal(init.redirect, 'error')
+    if (init.method === 'POST') {
+      assert.equal(url, 'https://creator-uploads.launchmynft.io/tickets')
+      const { ticket, start, files } = JSON.parse(init.body)
+      assert.equal(ticket, code)
+      assert.equal(init.body.includes('001.png'), false)
+      assert.equal(createHash('sha256').update(JSON.stringify(files)).digest('hex'), result.prepare.manifestHash)
+      return Response.json({ urls: files.slice(start, start + 10).map((_, j) => puts.has(start + j) ? null : destination(start + j)) })
+    }
+    const i = Number(url.pathname.split('/').at(-1))
+    if (!interrupted && i === 14) { interrupted = true; throw new Error(url.href) }
+    assert.equal(init.method, 'PUT')
+    assert.equal(init.headers['If-None-Match'], '*')
+    assert.equal(init.headers['Content-Length'], String(init.body.length))
+    assert.equal(init.body.at(-1), i + 1)
+    assert.equal(puts.has(i), false)
+    puts.add(i)
+    return new Response()
+  }
+  await assert.rejects(run(['send', dir], [code], request), e => /stopped at file 15/.test(e.message) && !e.message.includes(code))
+  assert.equal(puts.size, 14)
+  assert.equal((await run(['send', dir], [code], request)).staged, 100)
+  assert.equal(puts.size, 100)
+})
+
+test('rejects wrong destinations, changed files and mismatched image types before any PUT', async t => {
+  const dir = await folder(t, 1)
+  for (const url of [destination(0).replace('.r2.', '.test.'), destination(0).replace('staging', 'public'), destination(1), 'http://example.com']) {
+    let calls = 0
+    await assert.rejects(run(['send', dir], [code], async () => { calls++; return Response.json({ urls: [url] }) }))
+    assert.equal(calls, 1)
+  }
+  let calls = 0
+  await assert.rejects(run(['send', dir], [code], async () => {
+    calls++
+    await writeFile(join(dir, '001.png'), Buffer.from('changed file'))
+    return Response.json({ urls: [destination(0)] })
+  }))
+  assert.equal(calls, 1)
+  await assert.rejects(run(['check', dir]), /extension/)
+})
+
+test('refuses sidecars, hidden files and links without reading the target', async t => {
+  const dir = await folder(t, 1)
+  for (const name of ['001.json', '.hidden.png']) {
+    await writeFile(join(dir, name), png)
+    await assert.rejects(run(['check', dir]), /flat folder/)
+    await rm(join(dir, name))
+  }
+  await symlink('001.png', join(dir, '002.png'))
+  await assert.rejects(run(['check', dir]), /links/)
+})

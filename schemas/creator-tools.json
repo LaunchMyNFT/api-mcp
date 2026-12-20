@@ -840,7 +840,7 @@
         "readOnlyHint": false,
         "destructiveHint": false
       },
-      "description": "Prepare a 24-hour artwork request. Use its id with upload_artwork for approved chat attachments or public image URLs. Otherwise give the creator the private link to choose files, storage and copies on the site. Check upload_status afterward.",
+      "description": "Prepare a 24-hour artwork request. Use its id with upload_artwork for approved chat attachments or public image URLs. Otherwise give the creator the private link to choose files, storage and copies on the site. Check upload_status afterward. For a local folder with shell access use prepare_upload instead of the link.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -884,7 +884,7 @@
         "openWorldHint": true,
         "idempotentHint": false
       },
-      "description": "Publish artwork for a request_upload id. First confirm the creator, images, order, copies, storage and public release. Use either attached files supplied by the app or creator-provided direct HTTPS image URLs. The first image is the cover. Allow 1–50 static PNG, JPEG, GIF or WebP files, 50 MiB total, up to 40 million decoded pixels per file and up to 500 items. Images default to LMNFT hosting. Metadata goes to public IPFS and can be permanent. Launch separately.",
+      "description": "Chat attachments and HTTPS links only. Never pass local paths. Publish artwork for a request_upload id. First confirm the creator, images, order, copies, storage and public release. Use either attached files supplied by the app or creator-provided direct HTTPS image URLs. The first image is the cover. Allow 1–50 static PNG, JPEG, GIF or WebP files, 50 MiB total, up to 40 million decoded pixels per file and up to 500 items. Images default to LMNFT hosting. Metadata goes to public IPFS and can be permanent. Launch separately.",
       "_meta": {
         "openai/fileParams": [
           "files"
@@ -951,6 +951,83 @@
               "ipfs"
             ],
             "description": "Use hosted by default. Choose ipfs only if the creator asks to pin images too."
+          },
+          "walletRef": {
+            "type": "string",
+            "description": "Use the walletRef from switch_creator_wallet. Required after linking another wallet."
+          }
+        }
+      }
+    },
+    {
+      "name": "prepare_upload",
+      "title": "Prepare a local folder transfer",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      },
+      "description": "Coding agents with local file and shell access only. Run the official local helper's check on the approved folder. With the request_upload id, pass its exact count, bytes and manifestHash after confirming the creator, cover, order and copies. Reserves this request for private staging in R2. No local paths, file bytes or chat attachments. For a folder on the creator's computer, only a coding agent with local file and shell access may use prepare_upload and complete_upload. Use the official helper from https://github.com/LaunchMyNFT/api-mcp/blob/main/docs/local-artwork.md. Never ask a chat user to run shell commands, paste credentials or expose a folder online. ",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "count",
+          "bytes",
+          "manifestHash"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Fresh request_upload id. Repeat the same request to resume."
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1073741824
+          },
+          "manifestHash": {
+            "type": "string",
+            "description": "SHA-256 from the helper. Never invent a digest."
+          },
+          "copies": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "description": "Copies per image, default 1. Maximum 500 items total."
+          },
+          "walletRef": {
+            "type": "string",
+            "description": "Use the walletRef from switch_creator_wallet. Required after linking another wallet."
+          }
+        }
+      }
+    },
+    {
+      "name": "complete_upload",
+      "title": "Publish a verified local folder",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": true
+      },
+      "description": "Local coding agents only. After the helper reports all files sent, confirm public release, then verify and publish the prepared folder to LMNFT hosting and metadata to public IPFS. Repeat with the same id if instructed. Check upload_status before launching separately. Chat uploads and the browser finish automatically.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The original request_upload id, never a filename or transfer code."
           },
           "walletRef": {
             "type": "string",

@@ -30,8 +30,8 @@ test('both interfaces share the three public definitions and all creator tools a
   assert.deepEqual(tools.map(t => t.name), publicNames)
   const hosted = json('creator-tools').tools
   const guide = file('docs/creator.md')
-  assert.equal(new Set(hosted.map(t => t.name)).size, 28)
-  assert.equal(hosted.length, 28)
+  assert.equal(new Set(hosted.map(t => t.name)).size, 30)
+  assert.equal(hosted.length, 30)
   assert.equal(hosted.some(t => t.name === 'set_phases'), false)
   for (const name of ['add_phase', 'edit_phase', 'delete_phase']) {
     const { inputSchema } = hosted.find(t => t.name === name)
@@ -54,6 +54,14 @@ test('both interfaces share the three public definitions and all creator tools a
 
 test('only Creator declares file inputs and supports the two artwork sources', () => {
   const { inputSchema, _meta, annotations } = json('creator-tools').tools.find(t => t.name === 'upload_artwork')
+  const all = json('creator-tools').tools
+  const local = all.find(t => t.name === 'prepare_upload')
+  const finish = all.find(t => t.name === 'complete_upload')
+  assert.deepEqual(local.inputSchema.required, ['id', 'count', 'bytes', 'manifestHash'])
+  assert.deepEqual(finish.inputSchema.required, ['id'])
+  assert.equal(finish.annotations.destructiveHint, true)
+  assert.match(local.description, /local file and shell access/)
+  assert.match(file('docs/local-artwork.md'), /complete_upload/)
   assert.deepEqual(_meta['openai/fileParams'], ['files'])
   assert.equal(annotations.destructiveHint, true)
   assert.deepEqual(inputSchema.required, ['id'])
