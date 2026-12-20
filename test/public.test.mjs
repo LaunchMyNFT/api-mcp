@@ -30,8 +30,14 @@ test('both interfaces share the three public definitions and all creator tools a
   assert.deepEqual(tools.map(t => t.name), publicNames)
   const hosted = json('creator-tools').tools
   const guide = file('docs/creator.md')
-  assert.equal(new Set(hosted.map(t => t.name)).size, 36)
-  assert.equal(hosted.length, 36)
+  assert.equal(new Set(hosted.map(t => t.name)).size, 38)
+  assert.equal(hosted.length, 38)
+  const add = hosted.find(t => t.name === 'add_creator_wallet')
+  assert.deepEqual(add.inputSchema.properties, {})
+  assert.equal(add.annotations.readOnlyHint, false)
+  const remove = hosted.find(t => t.name === 'disconnect_creator_wallet')
+  assert.equal(remove.annotations.destructiveHint, true)
+  assert.deepEqual(remove.inputSchema.required, ['creatorWallet', 'confirmDisconnect'])
   assert.equal(hosted.some(t => t.name === 'set_phases'), false)
   for (const name of ['add_phase', 'edit_phase', 'delete_phase']) {
     const { inputSchema } = hosted.find(t => t.name === name)
@@ -46,7 +52,7 @@ test('both interfaces share the three public definitions and all creator tools a
     assert.ok(guide.includes('`' + name + '`'), name)
     assert.equal(inputSchema.additionalProperties, false)
     for (const key of inputSchema.required ?? []) assert.ok(Object.hasOwn(inputSchema.properties, key))
-    const scoped = ![...publicNames, 'list_creator_wallets', 'switch_creator_wallet'].includes(name)
+    const scoped = ![...publicNames, 'list_creator_wallets', 'switch_creator_wallet', 'add_creator_wallet'].includes(name)
     assert.equal(Object.hasOwn(inputSchema.properties, 'walletRef'), scoped, name)
     if (name !== 'search_collections') assert.ok(!Object.hasOwn(inputSchema.properties, 'owner'))
   }

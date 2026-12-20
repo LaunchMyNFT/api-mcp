@@ -2,14 +2,14 @@
 
 **Wallet sign-in required** · `https://launchmynft.io/mcp/agent` · Streamable HTTP with OAuth
 
-Connect once to access 28 standard tools, including the three public reads. Eight additional tools are available when private staging is enabled. For public questions alone, use [LaunchMyNFT](../README.md#connect-an-mcp-client) without signing in.
+Connect once to access 30 standard tools, including the three public reads. Eight additional tools are available when private staging is enabled. For public questions alone, use [LaunchMyNFT](../README.md#connect-an-mcp-client) without signing in.
 
 ## Connect and control access
 
 1. Add the URL above to your MCP client. If it asks for a name, use **LaunchMyNFT Creator**. Start sign-in from that app. If the site says your wallet cannot connect, use the public server for public reads.
 2. Check the site domain, app, callback, network, creator address and separate agent address in the wallet message. Only continue if you initiated this connection. Never paste a private key, recovery phrase or OAuth token into chat.
 3. Ask for your collections. A connection can read all pages the wallet currently owns on this network, including received and hidden pages. It can see private content such as verified allowlists. Only connect an app you trust with this data.
-4. To stop access, open [Your agents](https://launchmynft.io/agents), sign in and open **Connected apps**. End the connection. Review agent approvals and collection delegations separately. Ending a connection leaves published files and on-chain activity in place.
+4. To stop access, open [Your agents](https://launchmynft.io/agents), sign in with that wallet via **Your agents → Show**, then choose **Connected apps → Show**. Choose **Disconnect this wallet** for the matching app and connection code. Review agent approvals and collection delegations separately. Ending a connection leaves published files and on-chain activity in place.
 
 A client's prompt to allow a tool call controls that client. The website checks wallet identity and permissions separately. Connecting gives owner reads without per-collection approval, agent approval or funding. Existing management permissions can still apply. Confirm the intended scope and cost before a write.
 
@@ -18,13 +18,15 @@ A client's prompt to allow a tool call controls that client. The website checks 
 > List my connected creator wallets and show the connection code. Ask me which wallet to use before making changes.
 
 1. Call `list_creator_wallets` to see the authorized addresses and the connection code.
-2. To add a wallet you control, sign in with the primary wallet on [Agents](https://launchmynft.io/agents). Select **Your agents → Show**, then **Connected apps → Show**. Find the app with the matching code and choose **Add wallet**.
-3. Stay in that tab. Switch wallets, check the app, primary wallet, network, agent and connection, then sign with the additional wallet. The request expires within ten minutes. You can link nine additional wallets.
-4. List wallets again. Call `switch_creator_wallet` with the full `creatorWallet` address the user chose. Include its returned `walletRef` in every creator call, including the examples below. If your client has cached an older list of tools, refresh it first.
+2. Ask “Add another wallet.” The assistant calls `add_creator_wallet` with no arguments. It should show a private link and a separate eight-character code. A new request replaces the previous one. You can connect up to ten wallets.
+3. Open the link on `launchmynft.io` within ten minutes. Use only the link and code from your own chat. Never forward them or put the code in the URL. Connect the wallet to add, enter the code and choose **Review access**. Check the app, connection, addresses and network before signing with that wallet. Other wallets can stay offline.
+4. List wallets again. Call `switch_creator_wallet` with the full `creatorWallet` address the user chose. Include its returned `walletRef` in every wallet-specific call, including the examples below. Omit it when listing, adding or switching wallets and for public reads. If your client has cached an older list of tools, refresh it first.
 
 **Every chat using the connection can access every linked wallet.** The selection applies to the calls in that chat. Each creator keeps separate approvals, delegations, balance and agent. Before a change, check `agent_status.owner` and confirm the intended address and action with the creator.
 
-Either wallet can remove the link under **Connected apps**. The primary can end the whole connection. After unlinking, old references and upload links for the removed wallet stop working. Select a remaining wallet explicitly even if only one remains. Connections that never added a wallet still work without a selection. Public reads never require one.
+To disconnect a wallet, select it and confirm the full address with the user. Call `disconnect_creator_wallet` with that `creatorWallet`, its `walletRef` and `confirmDisconnect: true`. On the site, that wallet can also choose **Your agents → Show**, then **Connected apps → Show** and **Disconnect this wallet**. Both methods remove just that wallet across chats. The last removal ends the connection. All wallets share the connection’s original expiry.
+
+After unlinking, old references and upload links for the removed wallet stop working. Select a remaining wallet explicitly even if only one remains. Connections that never added a wallet still work without a selection. Public reads never require one.
 
 ## Read your collections
 
