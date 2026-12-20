@@ -123,7 +123,7 @@ Ask your app to prepare a collection with `request_upload`. Give it the name, sy
 | Image links | Give the app direct, public HTTPS image links. It sends `imageUrls` to `upload_artwork`. Use only links you chose for this upload. |
 | Website | Open the private link from `request_upload` with the same creator wallet. Choose images, storage and copies. Use this option if your client cannot transfer attachments. |
 
-Direct uploads take the request `id` and exactly one source. Put the cover first. On the website, the first filename alphabetically is the cover. Use 1–50 PNG, JPEG, GIF or WebP images up to 50 MiB total. Each image gets the same number of copies, up to 500 items in total.
+Direct uploads take the request `id` and exactly one source. Put the cover first. On the website, the first filename alphabetically is the cover. Use 1–50 PNG, JPEG, GIF or WebP images up to 50 MiB total. Attachments and URL imports allow up to 40 million decoded pixels per image, counting all frames. Each image gets the same number of copies, up to 500 items in total.
 
 Example arguments for `upload_artwork` with image links
 
