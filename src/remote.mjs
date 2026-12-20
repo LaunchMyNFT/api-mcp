@@ -36,10 +36,10 @@ export async function connectPublic(request = fetch) {
   return {
     listTools: () => send('tools/list', {}),
     async call(name, args = {}) {
-      collectionUrl(name, args) // Validate the same three operations as the REST client.
+      collectionUrl(name, args) // Validate the same public operations as the HTTP client.
       const result = await send('tools/call', { name, arguments: args })
       if (result.isError) throw new Error(result.content?.[0]?.text || 'The tool failed.')
-      if (!result.structuredContent) throw new Error('Missing collection data.')
+      if (!result.structuredContent) throw new Error('Missing tool result.')
       return result.structuredContent
     }
   }

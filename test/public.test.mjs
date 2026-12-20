@@ -7,7 +7,7 @@ import { tools, collectionUrl, readCollection } from '../src/collections.mjs'
 import { connectPublic } from '../src/remote.mjs'
 import { createHandler } from '../src/stdio.mjs'
 
-const publicNames = ['search_collections', 'get_collection', 'get_sale_phases']
+const publicNames = ['search_collections', 'get_collection', 'get_sale_phases', 'search_docs']
 const file = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8')
 const json = name => JSON.parse(file('schemas/' + name + '.json'))
 const rpc = (id, method, params = {}) => ({ jsonrpc: '2.0', id, method, params })
@@ -26,12 +26,12 @@ test('the registry lists only the public remote and requires no credentials', ()
   assert.ok(listing.description.length <= 100 && listing.description.includes('Read-only'))
 })
 
-test('both interfaces share the three public definitions and all creator tools are documented', () => {
+test('both interfaces share the public definitions and all creator tools are documented', () => {
   assert.deepEqual(tools.map(t => t.name), publicNames)
   const hosted = json('creator-tools').tools
   const guide = file('docs/creator.md')
-  assert.equal(new Set(hosted.map(t => t.name)).size, 43)
-  assert.equal(hosted.length, 43)
+  assert.equal(new Set(hosted.map(t => t.name)).size, 44)
+  assert.equal(hosted.length, 44)
   const add = hosted.find(t => t.name === 'add_creator_wallet')
   assert.deepEqual(add.inputSchema.properties, {})
   assert.equal(add.annotations.readOnlyHint, false)
@@ -142,10 +142,32 @@ test('filters preserve false, encode text and stop at the last partial page', ()
   assert.equal(collectionUrl('get_sale_phases', { id: '24754' }).pathname, '/v1/collections/24754/phases')
 })
 
+test('documentation search sends one public query and returns Markdown with sources over stdio', async () => {
+  const markdown = '# Search results\n\n## https://docs.launchmynft.io/guide (score: 0.9)\n\nGuide'
+  const request = async (url, options) => {
+    assert.equal(url.href, 'https://launchmynft.io/.well-known/search?q=launch+%26+%231%3F')
+    assert.deepEqual(options.headers, { Accept: 'text/markdown' })
+    assert.equal(options.credentials, 'omit')
+    assert.equal(options.redirect, 'error')
+    return new Response(markdown, { headers: { 'Content-Type': 'text/markdown; charset=utf-8' } })
+  }
+  const handle = createHandler((name, args) => readCollection(name, args, request))
+  await handle(init)
+  await handle(ready)
+  const { result } = await handle(rpc(2, 'tools/call', { name: 'search_docs', arguments: { q: ' launch & #1? ' } }))
+  assert.deepEqual(result.structuredContent, { markdown })
+  assert.deepEqual(JSON.parse(result.content[0].text), { markdown })
+  for (const response of [new Response('<html>'), new Response('Wrong page', { headers: { 'Content-Type': 'text/markdown' } })]) {
+    await assert.rejects(readCollection('search_docs', { q: 'launch' }, async () => response), /Markdown|documentation/)
+  }
+})
+
 test('unsupported reads, writes, path traversal and invalid parameters never call fetch', async () => {
   let calls = 0
   const request = async () => { calls++; return Response.json({}) }
   const bad = [
+    ...[{}, { q: '  ' }, { q: false }, { q: 'x'.repeat(513) }, { q: 'help', walletRef: 'private' },
+      { q: 'help', url: 'https://example.org' }].map(args => ['search_docs', args]),
     ['list_my_collections', {}], ['withdraw', {}], ['get_collection', {}],
     ...['', '.', '..', 'a/b', '../api', '%2f', 'https://example.org', 'a?b', 'a#x', 'x'.repeat(81)].map(id => ['get_collection', { id }]),
     ...[null, [], { ownerKey: 'x' }, { limit: 51 }, { page: 0 }, { soldOut: 'false' }, { chain: 'unknown' },
@@ -184,6 +206,7 @@ test('the HTTP client initializes, lists, calls and handles tool errors', async 
       return new Response(null, { status: 202 })
     }
     if (method === 'tools/list') return reply({ tools })
+    if (params.name === 'search_docs') return reply({ structuredContent: { markdown: '# Search results' } })
     assert.equal(params.name, 'get_collection')
     if (params.arguments.id === 'missing') return reply({ isError: true, content: [{ type: 'text', text: 'Missing page' }] })
     return reply({ structuredContent: { id: params.arguments.id } })
@@ -191,8 +214,10 @@ test('the HTTP client initializes, lists, calls and handles tool errors', async 
   assert.deepEqual((await client.listTools()).tools, tools)
   assert.deepEqual(await client.call('get_collection', { id: '24754' }), { id: '24754' })
   await assert.rejects(client.call('get_collection', { id: 'missing' }), /Missing page/)
+  assert.deepEqual(await client.call('search_docs', { q: 'phases' }), { markdown: '# Search results' })
+  await assert.rejects(client.call('search_docs', { q: 'phases', walletRef: 'private' }), /Unexpected/)
   await assert.rejects(client.call('withdraw'), /Unknown/)
-  assert.deepEqual(messages, ['initialize', 'notifications/initialized', 'tools/list', 'tools/call', 'tools/call'])
+  assert.deepEqual(messages, ['initialize', 'notifications/initialized', 'tools/list', 'tools/call', 'tools/call', 'tools/call'])
 })
 
 test('mismatched IDs and protocol versions fail closed', async () => {

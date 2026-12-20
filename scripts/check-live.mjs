@@ -40,5 +40,7 @@ for (const [transport, call] of [['REST', readCollection], ['MCP', mcp.call]]) {
   assert.equal(collection.chain, 'Solana')
   const sale = await call('get_sale_phases', { id })
   assert.ok(collection.id && collection.id === sale.collectionId && Array.isArray(sale.phases))
-  console.log(`${transport} search, collection and phases passed.`)
+  const docs = await call('search_docs', { q: 'How do I add a sale phase?' })
+  assert.match(docs.markdown, /^# Search results\n\n## https:\/\/docs\.launchmynft\.io\//)
+  console.log(`${transport} search, collection, phases and documentation passed.`)
 }
