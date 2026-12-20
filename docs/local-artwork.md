@@ -40,4 +40,4 @@ The helper checks the folder again, stages any ordered metadata through the tran
 
 Call `complete_upload` with the original request `id` after the helper finishes. This verifies the files and opens a private draft. The connector displays numbered images in the helper’s order. Local filenames stay on your machine. Check `upload_status` and retry `complete_upload` after an interruption.
 
-Follow [review and publication](creator.md#review-and-publish). Use `inspect_draft` and `validate_draft` and obtain specific approval before `publish_draft`. Local transfers publish originals to LMNFT hosting and metadata to IPFS. Obtain a separate approval before launch.
+You can [change copies in the draft](creator.md#change-copies-in-a-private-draft) without repeating the transfer. Follow [review and publication](creator.md#review-and-publish). Use `inspect_draft` and `validate_draft` and obtain specific approval before `publish_draft`. Local transfers publish originals to LMNFT hosting and metadata to IPFS. Obtain a separate approval before launch.

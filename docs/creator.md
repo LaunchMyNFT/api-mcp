@@ -129,7 +129,7 @@ Ask your app to prepare a collection with `request_upload`. Give it the name, sy
 | --- | --- |
 | Chat attachments | If the client forwards native file references, attach images and optional JSON or CSV. The client supplies `files` to `upload_artwork`. Never paste credentials or invent attachment IDs. |
 | Image links | Give the app direct public HTTPS image links. It sends `imageUrls` to `upload_artwork`. Use only links you chose for this upload. |
-| Website | Open the private link from `request_upload` with the same creator wallet. Drop all images, folders and optional metadata at once. Choose copies and storage, select **Stage privately** and return to chat. |
+| Website | Open the private link from `request_upload` with the same creator wallet. Drop files or folders into the same box. Add images and optional JSON or CSV together or separately. For IPFS, open **Upload limits and storage**. Select **Stage privately** and return to chat. |
 
 Chat accepts one source, up to 50 images, 50 MiB total and 100 attachments including metadata. Use static images for chat. The website supports up to 500 images and 1 GiB with LMNFT hosting. Website image bytes go directly to private storage. Chat imports are downloaded by the connector. LMNFT hosts published images by default. Optional IPFS image publication supports 50 images and 50 MiB and sends verified originals through the server for pinning.
 
@@ -156,6 +156,14 @@ image,name,description,Background
 images/001.png,Sunrise,First light,Gold
 images/002.png,Night,After dark,Blue
 ```
+
+#### Change copies in a private draft
+
+> Make five copies of each of my two images. Show me the new supply and wait before publishing.
+
+Website uploads start with one NFT per image. Once staged, ask your agent to set the quantity for one image, selected images or the entire draft. Each change replaces the current quantity and includes the first copy. Two images at five copies each make ten NFTs. No image needs uploading again.
+
+Use `edit_metadata` with `image` or `bulk_edit_metadata` with `images` or `all: true`. Pass `copies` as a positive whole number alongside the latest `id` and `revision`. The total supply cannot exceed 500. A change clears validation. Check `supply` and the `copies` and `firstItem` for each image with `inspect_draft`. When counts differ, the top-level `copies` is `null`. Copies share the image and its metadata. Generated item numbers follow the new order.
 
 #### Review and publish
 
