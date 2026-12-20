@@ -1,0 +1,15 @@
+{
+  "tools": [
+    "prepare_upload",
+    "complete_upload",
+    "inspect_draft",
+    "match_metadata",
+    "edit_metadata",
+    "bulk_edit_metadata",
+    "validate_draft",
+    "publish_draft"
+  ],
+  "standardDescriptions": {
+    "request_upload": "Prepare a 24-hour artwork request. Use its id with upload_artwork for approved chat attachments or public image URLs. Otherwise give the creator the private link to drop images with optional JSON or CSV into private staging. Check upload_status afterward."
+  }
+}
