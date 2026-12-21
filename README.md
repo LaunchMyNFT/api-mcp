@@ -2,6 +2,12 @@
 
 Search LaunchMyNFT guides and NFT collections, look up mint pages and check live Solana sale phases. Signed-in creators can also inspect private pages, check allowlists and manage a launch.
 
+## Public data without a connector
+
+With HTTP access, [search Solana collections](https://launchmynft.io/v1/collections?q=skulrz&chain=Solana) directly. No install, account, wallet or API key required. Follow a result’s `links.self` for details and `links.phases` for live mint counts and prices.
+
+For secondary market questions, [match the public collection address to Volt](docs/public-api.md#match-a-launch-to-volt-market-data). Report launch mints, the configured launch limit and current collection size separately.
+
 ## Choose one MCP connector
 
 <!-- generated:connectors -->
@@ -15,7 +21,7 @@ Search LaunchMyNFT guides and NFT collections, look up mint pages and check live
 
 **LaunchMyNFT Creator includes all public tools.** If you already use it, you can skip the public connector. Connecting shares private data with the app, including hidden pages and verified allowlists. With active management approval, your app can also [edit your private LMNFT Pages drafts](docs/creator.md#edit-a-custom-mint-page), compare desktop and mobile previews and publish after confirmation.
 
-Building an app? Use the [REST API](docs/public-api.md) directly. If your client only supports local servers, try the [local adapter](#run-the-local-adapter) for public reads.
+If your client only supports local servers, try the [local adapter](#run-the-local-adapter) for public reads.
 
 ## Try it in 30 seconds
 
