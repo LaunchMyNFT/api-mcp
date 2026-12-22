@@ -1023,6 +1023,135 @@
       }
     },
     {
+      "name": "adapt_page",
+      "title": "Adapt a reference to a private mint page",
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": true,
+        "idempotentHint": false
+      },
+      "description": "Replace this linked private draft from one creator-approved static PNG, JPG or WebP. Anyone with the saved image links can view the crops. Explain this before approval. Inspect and preview first. Identify visible controls, preserve drawings, lettering and whitespace. Show the proposed mapping and any controls that will disappear. Ask for explicit approval to replace this revision. Use edit_page for targeted changes. Inspect and preview desktop and mobile afterward. Does not publish.",
+      "_meta": {
+        "openai/fileParams": [
+          "files"
+        ]
+      },
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "pageId": {
+            "type": "string",
+            "description": "Exact pageId from create_page or list_my_pages for the selected wallet, distinct from a collection ID."
+          },
+          "revision": {
+            "type": "string",
+            "description": "Exact revision returned by inspect_page. If it changed, inspect again and review before proceeding."
+          },
+          "files": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1,
+            "description": "One native chat attachment. Never invent file references. Omit when using imageUrl.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "download_url": {
+                  "type": "string"
+                },
+                "file_id": {
+                  "type": "string"
+                },
+                "mime_type": {
+                  "type": "string"
+                },
+                "file_name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "download_url",
+                "file_id"
+              ]
+            }
+          },
+          "imageUrl": {
+            "type": "string",
+            "description": "Alternative to files. One direct public HTTPS image link approved by the creator."
+          },
+          "regions": {
+            "type": "array",
+            "maxItems": 7,
+            "description": "Tight non-overlapping boxes. Scale each axis independently from 0 to 1000, top left origin. One per visible role. Use [] for static artwork. Group the whole schedule as phases. Include only the clickable face for mint or connect.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "element": {
+                  "type": "string",
+                  "enum": [
+                    "mint",
+                    "connect",
+                    "quantity",
+                    "phases",
+                    "price",
+                    "supply",
+                    "progress"
+                  ]
+                },
+                "x": {
+                  "type": "integer"
+                },
+                "y": {
+                  "type": "integer"
+                },
+                "width": {
+                  "type": "integer"
+                },
+                "height": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "element",
+                "x",
+                "y",
+                "width",
+                "height"
+              ]
+            }
+          },
+          "background": {
+            "type": "string",
+            "description": "Match the paper or background, #RRGGBB. Defaults to white."
+          },
+          "ink": {
+            "type": "string",
+            "description": "Contrast with the background, #RRGGBB. Defaults to near-black."
+          },
+          "confirmReplace": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "True only after the creator confirms replacing this specific private draft and saving the artwork."
+          },
+          "walletRef": {
+            "type": "string",
+            "description": "Use the walletRef from switch_creator_wallet. Required after linking another wallet."
+          }
+        },
+        "required": [
+          "pageId",
+          "revision",
+          "regions",
+          "confirmReplace"
+        ]
+      }
+    },
+    {
       "name": "edit_page",
       "title": "Edit a private mint page draft",
       "annotations": {
