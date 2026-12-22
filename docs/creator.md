@@ -151,7 +151,7 @@ for (let y = 0; y < height; y++) {
 }
 ```
 
-Use a reachable static HTTPS PNG, JPEG or WebP up to 16,777,216 pixels and 16,384 pixels per side. Each edit can cover up to 4,194,304 pixels. The saved PNG must fit within 16 MiB. The pixel program has a limit of 18,000 characters and has no network, filesystem or browser access.
+Saving requires a mainnet draft. Use a static PNG, JPEG or WebP available over public HTTPS. The source can be up to 50 MiB, with at most 16,777,216 pixels and 16,384 pixels per side. Each edit can cover up to 4,194,304 pixels. The saved PNG must fit within 16 MiB. The pixel program has a limit of 18,000 characters and has no network, filesystem or browser access.
 
 ### Change the default mint page
 
