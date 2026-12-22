@@ -15,7 +15,7 @@ For secondary market questions, [match the public collection address to Volt](do
 | Connector | Server URL | Access |
 | --- | --- | --- |
 | [LaunchMyNFT](#connect-an-mcp-client) | `https://launchmynft.io/mcp` | 4 public, read-only tools. No sign-in |
-| [LaunchMyNFT Creator](docs/creator.md) | `https://launchmynft.io/mcp/agent` | 38 standard tools and 8 optional tools. Wallet sign-in required |
+| [LaunchMyNFT Creator](docs/creator.md) | `https://launchmynft.io/mcp/agent` | 39 standard tools and 8 optional tools. Wallet sign-in required |
 
 <!-- /generated:connectors -->
 

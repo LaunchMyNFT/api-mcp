@@ -117,6 +117,21 @@ Text applies across devices. The breakpoint applies only to styles. You can also
 
 Use the editor to change a design’s linked collection or manage a domain. These design tools cannot change the sale, delete a page or take a live page offline. Revoke agent approval in [Your agents](https://launchmynft.io/agents) to stop future draft access.
 
+### Turn a sketch into a private mint page
+
+> Use this sketch for my mint page. Keep the smiley face, use my actual sale phases and make the drawn Mint button work. Show me the result before publishing.
+
+Attach one static PNG, JPEG or WebP. If your client cannot forward attachments, you can provide a direct public HTTPS image link. Use a linked mainnet design. Check that your Creator connection offers `adapt_page` before sending the file.
+
+1. Inspect the draft and preview desktop and mobile. Ask what the image is for if that is unclear. For a small change to an existing layout use `edit_page`.
+2. Explain which parts will become controls, which existing controls will disappear and which parts will stay as artwork. Anyone with a saved crop link can view that image, even while the draft is private. Get the creator’s approval to store the artwork and replace this draft revision.
+3. Call `adapt_page` with the page ID, inspected revision, native `files` or approved `imageUrl`, `regions` and `confirmReplace: true`. If the draft changed, inspect and ask again. Keep reference designs separate from NFT artwork uploads.
+4. Inspect the new revision and compare both previews to the sketch. Share the private editor link. Ask separately before publishing or changing the collection default.
+
+Each region has an `element` and integer `x`, `y`, `width` and `height`. Scale each axis from 0 to 1000 starting at the top left. Draw one tight box per control. Use distinct columns for controls in the same row. Group all sale rows in one `phases` box and the minus, number and plus signs in one `quantity` box. Other roles are `mint`, `connect`, `price`, `supply` and `progress`. Only map visible controls. An empty list keeps the whole image static.
+
+For example, if an arrow points at a hand-drawn circle, put a `mint` box around the circle and leave the arrow alone. Mint and wallet buttons retain the artwork inside their boxes. Ask for a clean button image if it includes a price or quantity that can change. Text outside mapped controls stays part of the image. The collection supplies the live sale details.
+
 ### Change the default mint page
 
 Publishing a design does not authorize a redirect. To change where collection visitors land, use the same wallet and direct collection ID as for creation.
