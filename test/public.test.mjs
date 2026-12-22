@@ -62,15 +62,22 @@ test('both interfaces share the public definitions and all creator tools are doc
 
 test('custom page drafts are management tools with separate, confirmed publication', () => {
   const hosted = json('creator-tools').tools
-  for (const name of ['list_my_pages', 'inspect_page', 'preview_page', 'edit_page', 'publish_page']) {
+  for (const name of ['list_my_pages', 'inspect_page', 'inspect_artwork', 'paint_artwork', 'preview_page', 'edit_page', 'publish_page']) {
     assert.ok(!tools.some(t => t.name === name))
     const tool = hosted.find(t => t.name === name)
-    assert.equal(tool.annotations.readOnlyHint, ['list_my_pages', 'inspect_page', 'preview_page'].includes(name))
+    assert.equal(tool.annotations.readOnlyHint, ['list_my_pages', 'inspect_page', 'inspect_artwork', 'preview_page'].includes(name))
   }
   const preview = hosted.find(t => t.name === 'preview_page').inputSchema
   assert.deepEqual(preview.required, ['pageId', 'revision'])
   assert.deepEqual(preview.properties.viewport.enum, ['both', 'desktop', 'mobile'])
   assert.deepEqual(Object.keys(preview.properties).sort(), ['pageId', 'revision', 'screen', 'viewport', 'walletRef'])
+  const inspect = hosted.find(t => t.name === 'inspect_artwork').inputSchema
+  const paint = hosted.find(t => t.name === 'paint_artwork').inputSchema
+  assert.deepEqual(inspect.required, ['pageId', 'revision', 'blockId'])
+  assert.deepEqual(paint.required, [...inspect.required, 'imageRevision', 'region', 'program'])
+  assert.deepEqual(paint.properties.region, inspect.properties.region)
+  assert.equal(paint.properties.program.maxLength, 18000)
+  assert.ok(!Object.hasOwn(paint.properties, 'source'))
   const edit = hosted.find(t => t.name === 'edit_page').inputSchema
   assert.deepEqual(edit.required, ['pageId', 'revision'])
   assert.ok(!Object.hasOwn(edit.properties, 'confirmPublic'))
