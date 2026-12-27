@@ -151,7 +151,7 @@ export async function run(args, stdin = process.stdin, request = fetch) {
     if (summary.metadataHash) {
       const result = await request('https://creator-uploads.launchmynft.io/metadata', {
         method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ticket, items }), signal: AbortSignal.timeout(30_000)
+        body: JSON.stringify({ ticket, items }), signal: AbortSignal.timeout(240_000)
       })
       if (!result.ok) refuse('Metadata changed.')
     }
@@ -160,7 +160,7 @@ export async function run(args, stdin = process.stdin, request = fetch) {
       const tickets = async () => {
         const response = await request(service, {
           method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ticket, files: start && files.length > 500 ? undefined : files, start }), signal: AbortSignal.timeout(30_000)
+          body: JSON.stringify({ ticket, files: start && files.length > 500 ? undefined : files, start }), signal: AbortSignal.timeout(90_000)
         })
         if (!response.ok) refuse('Request refused.')
         const { urls } = await response.json()
