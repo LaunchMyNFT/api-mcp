@@ -132,11 +132,10 @@ test('only Creator declares file inputs and supports the two artwork sources', (
     const { copies } = schema.properties
     assert.equal(copies.type, 'integer')
     assert.equal(copies.minimum, 1)
-    // The published snapshot follows the Website release through reference sync.
     const limit = local.inputSchema.properties.count.maximum
-    assert.ok([500, 10000].includes(limit))
+    assert.equal(limit, 10000)
     assert.equal(copies.maximum, limit)
-    assert.equal(local.inputSchema.properties.bytes.maximum, (limit === 500 ? 1 : 20) * 1024 ** 3)
+    assert.equal(local.inputSchema.properties.bytes.maximum, 20 * 1024 ** 3)
     assert.equal(all.find(t => t.name === 'inspect_draft').inputSchema.properties.preview.maximum, limit - 1)
     assert.ok(!schema.required.includes('copies'))
     assert.ok(!schema.required.includes('fields'))

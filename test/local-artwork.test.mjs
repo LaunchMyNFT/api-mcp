@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
-import { run } from '../scripts/local-artwork.mjs'
+import { checkLimits, run } from '../scripts/local-artwork.mjs'
 
 const code = 'a'.repeat(48)
 const png = Buffer.from('89504e470d0a1a0a0000000d', 'hex')
@@ -165,7 +165,15 @@ test('changed, added or removed sidecars and changed images stop before any tran
   assert.equal(calls, 0)
 })
 
-test('large folders send one manifest, preserve sidecar order and bound parallel PUTs', async t => {
+test('hosted transfer limits include the boundary and reject the next file or byte', () => {
+  const max = 20 * 1024 ** 3
+  checkLimits(10000, 10000, max)
+  assert.throws(() => checkLimits(10001, 0, max), /10,000/)
+  assert.throws(() => checkLimits(10000, 10001, max), /10,000/)
+  assert.throws(() => checkLimits(10000, 0, max + 1), /20 GiB/)
+})
+
+test('large folders resume after a partial parallel failure, preserving sidecar order and refreshing expired tickets', async t => {
   const dir = await folder(t, 501)
   for (let i = 1; i <= 501; i++) {
     await writeFile(join(dir, String(i).padStart(3, '0') + '.json'), JSON.stringify({ name: String(i), description: 'a'.repeat(1000) }))
@@ -177,7 +185,12 @@ test('large folders send one manifest, preserve sidecar order and bound parallel
   let peak = 0
   const sent = new Set()
   const send = ['send', dir, prepare.manifestHash, prepare.metadataHash]
-  const result = await run(send, [code], async (url, init) => {
+  let interrupted = false
+  let requests = 0
+  let now = 1
+  t.mock.method(Date, 'now', () => now)
+  const timeout = t.mock.method(AbortSignal, 'timeout')
+  const transfer = () => run(send, [code], async (url, init) => {
     if (init.method === 'POST') {
       const { items, files, start } = JSON.parse(init.body)
       if (items) {
@@ -189,17 +202,26 @@ test('large folders send one manifest, preserve sidecar order and bound parallel
         assert.equal(start, 0)
         assert.equal(files.length, 501)
       }
-      return Response.json({ urls: Array.from({ length: Math.min(10, 501 - start) }, (_, i) => destination(start + i)) })
+      requests++
+      return Response.json({ urls: Array.from({ length: Math.min(10, 501 - start) }, (_, i) => sent.has(start + i) ? null : destination(start + i)) })
     }
     const i = Number(url.pathname.split('/').at(-1))
     assert.equal(init.body.at(-1), (i + 1) % 256)
+    if (i === 2 && !interrupted) { interrupted = true; throw new Error(url.href) }
+    if (i === 23) now += 250000
+    assert.equal(sent.has(i), false)
     sent.add(i)
     peak = Math.max(peak, ++active)
     await new Promise(resolve => setTimeout(resolve, 2))
     active--
     return new Response()
   })
-  assert.equal(manifests, 1)
+  await assert.rejects(transfer, e => /stopped at file 3/.test(e.message) && !e.message.includes(code))
+  assert.deepEqual([...sent].sort(), [0, 1, 3])
+  const result = await transfer()
+  assert.equal(manifests, 2)
+  assert.equal(requests, 53)
+  assert.ok(timeout.mock.calls.some(call => call.arguments[0] === 480000))
   assert.equal(sent.size, 501)
   assert.equal(result.staged, 501)
   assert.ok(peak > 1 && peak <= 4)
