@@ -58,6 +58,16 @@ Use [`search_docs`](public-api.md#search-the-documentation) for help with Launch
 
 The creator endpoint also offers `search_collections`, `get_collection` and `get_sale_phases` under the [public visibility rules](public-api.md). Use these for public data. The public `owner` filter accepts a wallet address.
 
+## Find NFTs and traits on Volt
+
+Read-only access is enough. If either Volt tool is missing, refresh the tool list. If still absent, check the [public Volt API](https://api.volt3.io/v1/openapi.json) before attempting a lookup or ask the creator to verify the last number.
+
+Use Creator’s `get_collection_traits` and `list_collection_nfts` for public Solana collections, including unlisted NFTs. Both use the public `collectionMint` from `get_collection`. Omit `walletRef`. Send only public search terms. Neither tool requires a separate Volt account or connector.
+
+1. Confirm the intended collection and check `indexedAddresses`. Volt may group several addresses. If the address is missing or the group is ambiguous, stop before assigning names.
+2. Use `get_collection_traits` to find the exact case of a trait and its values. If you already know the type, specify `traitType` to narrow the results. Pass `nextStart` as `start` until null.
+3. For example, filter `list_collection_nfts` with `"traitType": "Special", "traitValue": "1/1"`. For larger sets request up to 50 items per page with `limit` (default 20). Keep the filter and pass `nextCursor` as `cursor` until null. Check `complete`, `unverified`, pending metadata and individual names. The number of matching NFTs alone cannot establish the last number used.
+
 ## Check a whitelist
 
 > For my collection, which wallets are listed in each sale phase? Report missing lists separately. Explain the rule for phases without a list.
@@ -222,25 +232,17 @@ If sponsorship is configured but unavailable, the hosted connector stops before 
 
 Buyers still pay for mints. The creator signs and pays for adding an NFT. Withdrawals and bounty rewards are outside sponsorship.
 
-### Find NFTs and traits on Volt
-
-Use Creator’s `get_collection_traits` and `list_collection_nfts` for public Solana collections, including unlisted NFTs. Both use the public `collectionMint` from `get_collection`. Omit `walletRef`. Send only public search terms. Neither tool requires a separate Volt account or connector.
-
-1. Confirm the intended collection and check `indexedAddresses`. Volt may group several addresses. If the address is missing or the group is ambiguous, stop before assigning names.
-2. Use `get_collection_traits` to find the exact case of a trait and its values. Pass `nextStart` as `start` until null.
-3. For example, filter `list_collection_nfts` with `"traitType": "Special", "traitValue": "1/1"`. Keep the filter and pass `nextCursor` as `cursor` until null. Check `complete`, `unverified`, pending metadata and individual names. The number of matching NFTs alone cannot establish the last number used.
-
 ### Extend an existing Core collection
 
 > Extend my existing Core collection with 50 new images. Confirm my wallet and the parent, check earlier names on Volt, and give me a private upload link. Show me the draft before publishing.
 
-Check for active management approval and private staging. Use `prepare_extension` instead of `request_upload`. Pass the direct LMNFT `collectionId` from `list_my_collections`, the new page’s `name`, `symbol`, `description`, `itemName` prefix and `order` (`Ordered` or `Random`). The wallet must own the page and machine and control the Core collection. Review the inherited royalties. Use the returned upload ID and private link for this batch. The request lasts up to 24 hours.
+Check for active management approval, private staging and `prepare_extension` in the current tool list. If a tool is missing, refresh the list and stop if it remains unavailable. Never substitute a new collection. Use `prepare_extension` instead of `request_upload`. Pass the direct LMNFT `collectionId` from `list_my_collections`, the new page’s `name`, `symbol`, `description`, `itemName` prefix and `order` (`Ordered` or `Random`). The wallet must own the page and machine and control the Core collection. Review the inherited royalties. Use the returned upload ID and private link for this batch. The request lasts up to 24 hours.
 
 For a large ZIP, share that link immediately. Extract the archive locally and drop the folder on the website. Choose LMNFT hosting above 50 MiB or 50 images. Keep each image within 10 MiB and the total within 500 images and 1 GiB. Do not split the archive into chat attachments.
 
 After confirming the file order and first number with the creator, use `bulk_edit_metadata` with the latest `id` and `revision`. For example, `"all": true, "numberedNames": {"prefix": "Legendary PFP#", "start": 51}` assigns names 51 through 100 to 50 images in staging order. To specify the order, give `images` as an ordered list of zero-based indices instead of `all`. Copies share the name. Use `upsertTraits` to preserve unrelated traits.
 
-After the creator approves public release, publish the validated revision. Share `extension.ownerLink` from `upload_status` privately. Only the owner can sign and pay for the extension. This adds the new machine as an update delegate and creates a separate closed mint page with primary proceeds going to the owner. The original sale stays unchanged. Reopen the same link after an interruption. Do not use `launch_collection` for an extension. Verify the new page before discussing sale settings or separate delegation.
+After the creator approves public release, publish the validated revision. Share `extension.ownerLink` from `upload_status` privately. Only the owner can sign and pay for the extension. This adds the new machine as an update delegate and creates a separate closed mint page with primary proceeds going to the owner. The original sale stays unchanged. Reopen the same link after an interruption. If the link has expired after a signature, check the original transaction and your collections. If unsure, contact support before requesting another extension. A new request could create a duplicate. Do not use `launch_collection` for an extension. Verify the new page before discussing sale settings or separate delegation.
 
 ### Prepare artwork for a new collection
 
