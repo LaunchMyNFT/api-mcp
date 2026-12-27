@@ -54,8 +54,12 @@ test('both interfaces share the public definitions and all creator tools are doc
     assert.ok(guide.includes('`' + name + '`'), name)
     assert.equal(inputSchema.additionalProperties, false)
     for (const key of inputSchema.required ?? []) assert.ok(Object.hasOwn(inputSchema.properties, key))
-    const scoped = ![...publicNames, 'list_creator_wallets', 'switch_creator_wallet', 'add_creator_wallet'].includes(name)
+    const scoped = ![...publicNames, 'get_collection_traits', 'list_collection_nfts', 'list_creator_wallets', 'switch_creator_wallet', 'add_creator_wallet'].includes(name)
     assert.equal(Object.hasOwn(inputSchema.properties, 'walletRef'), scoped, name)
+    if (['get_collection_traits', 'list_collection_nfts'].includes(name)) {
+      assert.equal(hosted.find(t => t.name === name).annotations.readOnlyHint, true)
+      assert.deepEqual(inputSchema.required, ['collectionMint'])
+    }
     if (name !== 'search_collections') assert.ok(!Object.hasOwn(inputSchema.properties, 'owner'))
   }
 })
