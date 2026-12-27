@@ -135,8 +135,8 @@ test('reject orphan, ambiguous or misdirected sidecars, unsupported fields, repe
     await writeFile(path, JSON.stringify(row))
     await assert.rejects(check, /Check JSON/)
   }
-  await writeFile(path, ' '.repeat(451 * 1024))
-  await assert.rejects(check, /450 KiB/)
+  await writeFile(path, ' '.repeat(3 * 1024 ** 2 + 1))
+  await assert.rejects(check, /3 MiB/)
   await writeFile(path, '{}')
   await writeFile(join(dir, '001.jpg'), Buffer.from('ffd8ffe0', 'hex'))
   await assert.rejects(check, /exactly one/)
@@ -163,4 +163,44 @@ test('changed, added or removed sidecars and changed images stop before any tran
   await writeFile(join(dir, '001.png'), png)
   await blocked(plain)
   assert.equal(calls, 0)
+})
+
+test('large folders send one manifest, preserve sidecar order and bound parallel PUTs', async t => {
+  const dir = await folder(t, 501)
+  for (let i = 1; i <= 501; i++) {
+    await writeFile(join(dir, String(i).padStart(3, '0') + '.json'), JSON.stringify({ name: String(i), description: 'a'.repeat(1000) }))
+  }
+  const { prepare, custom } = await run(['check', dir])
+  assert.equal(custom, 501)
+  let manifests = 0
+  let active = 0
+  let peak = 0
+  const sent = new Set()
+  const send = ['send', dir, prepare.manifestHash, prepare.metadataHash]
+  const result = await run(send, [code], async (url, init) => {
+    if (init.method === 'POST') {
+      const { items, files, start } = JSON.parse(init.body)
+      if (items) {
+        assert.equal(items[500].name, '501')
+        return Response.json({ ok: true })
+      }
+      if (files) {
+        manifests++
+        assert.equal(start, 0)
+        assert.equal(files.length, 501)
+      }
+      return Response.json({ urls: Array.from({ length: Math.min(10, 501 - start) }, (_, i) => destination(start + i)) })
+    }
+    const i = Number(url.pathname.split('/').at(-1))
+    assert.equal(init.body.at(-1), (i + 1) % 256)
+    sent.add(i)
+    peak = Math.max(peak, ++active)
+    await new Promise(resolve => setTimeout(resolve, 2))
+    active--
+    return new Response()
+  })
+  assert.equal(manifests, 1)
+  assert.equal(sent.size, 501)
+  assert.equal(result.staged, 501)
+  assert.ok(peak > 1 && peak <= 4)
 })
