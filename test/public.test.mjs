@@ -54,10 +54,33 @@ test('both interfaces share the public definitions and all creator tools are doc
     assert.ok(guide.includes('`' + name + '`'), name)
     assert.equal(inputSchema.additionalProperties, false)
     for (const key of inputSchema.required ?? []) assert.ok(Object.hasOwn(inputSchema.properties, key))
-    const scoped = ![...publicNames, 'list_creator_wallets', 'switch_creator_wallet', 'add_creator_wallet'].includes(name)
+    const scoped = ![...publicNames, 'get_collection_traits', 'list_collection_nfts', 'list_creator_wallets', 'switch_creator_wallet', 'add_creator_wallet'].includes(name)
     assert.equal(Object.hasOwn(inputSchema.properties, 'walletRef'), scoped, name)
     if (name !== 'search_collections') assert.ok(!Object.hasOwn(inputSchema.properties, 'owner'))
   }
+})
+
+test('Volt filters, Core extension preparation and numbering ship together', () => {
+  const hosted = new Map(json('creator-tools').tools.map(t => [t.name, t]))
+  const traits = hosted.get('get_collection_traits')
+  const nfts = hosted.get('list_collection_nfts')
+  const extension = hosted.get('prepare_extension')
+  const numbering = hosted.get('bulk_edit_metadata').inputSchema.properties.numberedNames
+  // Also accept the published contract until Website's reference sync arrives.
+  if (!traits && !nfts && !extension && !numbering) return
+  for (const tool of [traits, nfts]) {
+    assert.equal(tool.annotations.readOnlyHint, true)
+    assert.deepEqual(tool.inputSchema.required, ['collectionMint'])
+  }
+  assert.deepEqual(Object.keys(traits.inputSchema.properties).sort(), ['collectionMint', 'start', 'traitType'])
+  assert.deepEqual(Object.keys(nfts.inputSchema.properties).sort(), ['collectionMint', 'cursor', 'limit', 'traitType', 'traitValue'])
+  assert.equal(nfts.inputSchema.properties.limit.maximum, 50)
+  assert.equal(extension.annotations.readOnlyHint, false)
+  assert.equal(extension.annotations.destructiveHint, false)
+  assert.deepEqual(extension.inputSchema.required.slice().sort(), ['collectionId', 'description', 'itemName', 'name', 'order', 'symbol'])
+  assert.deepEqual(extension.inputSchema.properties.order.enum, ['Random', 'Ordered'])
+  assert.deepEqual(numbering.required, ['prefix', 'start'])
+  assert.ok(file('docs/local-artwork.md').includes('`prepare_extension`'))
 })
 
 test('custom page drafts are management tools with separate, confirmed publication', () => {
