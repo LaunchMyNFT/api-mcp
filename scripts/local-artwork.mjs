@@ -45,7 +45,7 @@ function raster(data, ext) {
 
 const normalized = name => name.normalize('NFC').toLowerCase()
 const stem = name => normalized(name).replace(/\.[^.]+$/, '')
-const sidecarLimit = 450 * 1024
+const sidecarLimit = 3 * 1024 ** 2
 
 function metadata(bytes, image) {
   const bad = () => refuse('Check JSON sidecar. Use the supported fields and a matching image filename.')
@@ -74,27 +74,37 @@ function metadata(bytes, image) {
   return fields
 }
 
+export function checkLimits(count, sidecars, bytes) {
+  if (!count || count > 10_000 || sidecars > 10_000) refuse('Choose 1–10,000 images with optional matching JSON.')
+  if (bytes > 20 * 1024 ** 3) refuse('Choose at most 20 GiB of artwork.')
+}
+
 async function inspect(folder) {
   const base = resolve(folder)
   if (await realpath(base) !== base || !(await lstat(base)).isDirectory()) refuse('Use the real folder path without links.')
   const entries = await readdir(base)
   const names = entries.filter(n => !/\.json$/i.test(n))
   const sidecars = entries.filter(n => /\.json$/i.test(n))
-  if (!names.length || names.length > 500 || sidecars.length > 500) refuse('Choose 1–500 images with optional matching JSON.')
+  checkLimits(names.length, sidecars.length, 0)
   if (new Set(entries.map(normalized)).size !== entries.length) refuse('Use unique filenames, ignoring case.')
   names.sort((a, b) => normalized(a) < normalized(b) ? -1 : normalized(a) > normalized(b) ? 1 : 0)
   const items = Array(names.length).fill(null)
+  const byStem = new Map()
+  names.forEach((name, i) => {
+    const key = stem(name)
+    byStem.set(key, byStem.has(key) ? null : i)
+  })
   let total = 0
   for (const file of sidecars) {
-    const matches = names.filter(n => stem(n) === stem(file))
-    if (matches.length !== 1 || file.startsWith('.')) refuse('Each JSON file must match exactly one image by filename stem.')
+    const index = byStem.get(stem(file))
+    if (index == null || file.startsWith('.')) refuse('Each JSON file must match exactly one image by filename stem.')
     const data = await read(join(base, file))
     total += data.length
-    if (total > sidecarLimit) refuse('Use at most 450 KiB of JSON.')
-    items[names.indexOf(matches[0])] = metadata(data, matches[0])
+    if (total > sidecarLimit) refuse('Use at most 3 MiB of JSON.')
+    items[index] = metadata(data, names[index])
   }
   const custom = sidecars.length ? JSON.stringify(items) : undefined
-  if (custom && Buffer.byteLength(custom) > sidecarLimit) refuse('Reduce metadata to 450 KiB.')
+  if (custom && Buffer.byteLength(custom) > sidecarLimit) refuse('Reduce metadata to 3 MiB.')
   const files = []
   let bytes = 0
   for (const name of names) {
@@ -103,7 +113,7 @@ async function inspect(folder) {
     const data = await read(join(base, name))
     if (!raster(data, ext)) refuse('File ' + (files.length + 1) + ' does not match its extension.')
     bytes += data.length
-    if (bytes > 1024 ** 3) refuse('Choose at most 1 GiB of artwork.')
+    checkLimits(names.length, sidecars.length, bytes)
     files.push([ext, data.length, sha(data)])
   }
   return { base, names, files, items, summary: { count: names.length, bytes, manifestHash: sha(JSON.stringify(files)),
@@ -141,38 +151,58 @@ export async function run(args, stdin = process.stdin, request = fetch) {
     if (summary.metadataHash) {
       const result = await request('https://creator-uploads.launchmynft.io/metadata', {
         method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ticket, items }), signal: AbortSignal.timeout(30_000)
+        body: JSON.stringify({ ticket, items }), signal: AbortSignal.timeout(240_000)
       })
       if (!result.ok) refuse('Metadata changed.')
     }
+    const width = files.length > 500 ? 4 : 1
     for (let start = 0; start < files.length; start += 10) {
-      const response = await request(service, {
-        method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ticket, files, start }), signal: AbortSignal.timeout(30_000)
-      })
-      if (!response.ok) refuse('Request refused.')
-      const { urls } = await response.json()
-      if (!Array.isArray(urls) || urls.length !== Math.min(10, files.length - start)) refuse('Incomplete response.')
-      for (const url of urls) {
-        if (url !== null) {
-          const [ext, size, digest] = files[index]
-          const dst = target(url, ticket, index)
-          const data = await read(join(base, names[index]))
-          if (sha(data) !== digest) refuse('File changed.')
-          const put = await request(dst, {
-            method: 'PUT', body: data, signal: AbortSignal.timeout(120_000), redirect: 'error',
-            headers: { 'Content-Type': types[ext], 'Content-Length': String(size), 'If-None-Match': '*' }
-          })
-          if (!put.ok) refuse('Transfer failed.')
+      const tickets = async () => {
+        const response = await request(service, {
+          method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ticket, files: start && files.length > 500 ? undefined : files, start }), signal: AbortSignal.timeout(90_000)
+        })
+        if (!response.ok) refuse('Request refused.')
+        const { urls } = await response.json()
+        if (!Array.isArray(urls) || urls.length !== Math.min(10, files.length - start)) refuse('Incomplete response.')
+        return urls
+      }
+      let issued = Date.now()
+      let urls = await tickets()
+      const put = async (url, i) => {
+        if (url === null) return
+        const [ext, size, digest] = files[i]
+        const dst = target(url, ticket, i)
+        const data = await read(join(base, names[i]))
+        if (sha(data) !== digest) refuse('File changed.')
+        const result = await request(dst, {
+          method: 'PUT', body: data, signal: AbortSignal.timeout(120_000 * width), redirect: 'error',
+          headers: { 'Content-Type': types[ext], 'Content-Length': String(size), 'If-None-Match': '*' }
+        })
+        if (!result.ok) refuse('Transfer failed.')
+      }
+      for (let offset = 0; offset < urls.length; offset += width) {
+        // Each concurrent file shares the uplink. Refresh five-minute
+        // signatures before starting the next group on a slow connection.
+        if (Date.now() - issued >= 240_000) {
+          issued = Date.now()
+          urls = await tickets()
         }
-        index++
+        const group = urls.slice(offset, offset + width)
+        const results = await Promise.allSettled(group.map((url, j) => put(url, index + j)))
+        const failed = results.findIndex(result => result.status === 'rejected')
+        if (failed !== -1) {
+          index += failed
+          refuse('Transfer failed.')
+        }
+        index += group.length
       }
     }
   } catch {
     // Transport exceptions can contain presigned URLs.
     refuse('Transfer stopped at file ' + (index + 1) + '. Check the code and folder. Resume with the same inputs. If they changed, start a new request.')
   }
-  return { staged: index, ...summary, next: 'Call complete_upload with the request id to verify privately. Review with inspect_draft before requesting publication approval.' }
+  return { staged: index, ...summary, next: 'Call complete_upload with the request id to verify privately. Repeat while progress is returned. Review with inspect_draft before requesting publication approval.' }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
