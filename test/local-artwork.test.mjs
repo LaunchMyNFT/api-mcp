@@ -34,6 +34,18 @@ test('CLI check orders supported formats locally and send refuses a terminal tha
   await assert.rejects(run(['send', dir], { isTTY: true }), /cannot echo/)
 })
 
+test('local staging accepts 15 MiB and rejects one byte more', async t => {
+  const dir = await folder(t, 0)
+  const path = join(dir, 'art.png')
+  const limit = 15 * 1024 ** 2
+  const data = Buffer.alloc(limit + 1)
+  png.copy(data)
+  await writeFile(path, data.subarray(0, limit))
+  assert.equal((await run(['check', dir])).prepare.bytes, limit)
+  await writeFile(path, data)
+  await assert.rejects(run(['check', dir]), /15 MiB/)
+})
+
 test('100 images stay local during check and then go straight to private storage in order, resuming a failed batch', async t => {
   const dir = await folder(t, 100)
   const result = await run(['check', dir], [], () => assert.fail('unexpected network'))

@@ -13,10 +13,11 @@ const sha = data => createHash('sha256').update(data).digest('hex')
 const refuse = message => { throw new Error(message) }
 const usage = 'Use node scripts/local-artwork.mjs check FOLDER or send FOLDER MANIFEST_HASH METADATA_HASH_OR_none with the transfer code on stdin.'
 
-async function read(path) {
+async function read(path, remainingJson) {
   const stat = await lstat(path)
-  if (!stat.isFile() || stat.nlink !== 1 || stat.size < 1 || stat.size > 10 * 1024 ** 2) {
-    refuse('Use regular image files up to 10 MiB each, without links.')
+  if (remainingJson !== undefined && stat.size > remainingJson) refuse('Use at most 3 MiB of JSON.')
+  if (!stat.isFile() || stat.nlink !== 1 || stat.size < 1 || stat.size > 15 * 1024 ** 2) {
+    refuse('Use regular image files up to 15 MiB each, without links.')
   }
   const handle = await open(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0))
   try {
@@ -98,9 +99,8 @@ async function inspect(folder) {
   for (const file of sidecars) {
     const index = byStem.get(stem(file))
     if (index == null || file.startsWith('.')) refuse('Each JSON file must match exactly one image by filename stem.')
-    const data = await read(join(base, file))
+    const data = await read(join(base, file), sidecarLimit - total)
     total += data.length
-    if (total > sidecarLimit) refuse('Use at most 3 MiB of JSON.')
     items[index] = metadata(data, names[index])
   }
   const custom = sidecars.length ? JSON.stringify(items) : undefined

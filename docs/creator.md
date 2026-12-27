@@ -238,7 +238,7 @@ Buyers still pay for mints. The creator signs and pays for adding an NFT. Withdr
 
 Check for active management approval, private staging and `prepare_extension` in the current tool list. If a tool is missing, refresh the list and stop if it remains unavailable. Never substitute a new collection. Use `prepare_extension` instead of `request_upload`. Pass the direct LMNFT `collectionId` from `list_my_collections`, the new page’s `name`, `symbol`, `description`, `itemName` prefix and `order` (`Ordered` or `Random`). The wallet must own the page and machine and control the Core collection. Review the inherited royalties. Use the returned upload ID and private link for this batch. The request lasts up to 24 hours.
 
-For a large ZIP, share that link immediately. Extract the archive locally and drop the folder on the website. Choose LMNFT hosting above 50 MiB or 50 images. Keep each image within 10 MiB and the total within 10,000 images and 20 GiB. Do not split the archive into chat attachments.
+For a large ZIP, share that link immediately. Extract the archive locally and drop the folder on the website. Choose LMNFT hosting above 50 MiB or 50 images. Keep each image within 15 MiB and the total within 10,000 images and 20 GiB. Do not split the archive into chat attachments.
 
 After confirming the file order and first number with the creator, use `bulk_edit_metadata` with the latest `id` and `revision`. For example, `"all": true, "numberedNames": {"prefix": "Legendary PFP#", "start": 51}` assigns names 51 through 100 to 50 images in staging order. To specify the order, give `images` as an ordered list of zero-based indices instead of `all`. Copies share the name. Use `upsertTraits` to preserve unrelated traits.
 
@@ -264,7 +264,7 @@ Ask your app to prepare a collection with `request_upload`. Give it the name, sy
 
 Chat accepts one source, up to 50 images, 50 MiB total and 100 attachments including metadata. Use static images for chat. The website supports up to 10,000 images and 20 GiB with LMNFT hosting. Website image bytes go directly to private storage. Chat imports are downloaded by the connector. LMNFT hosts published images by default. Optional IPFS image publication supports 50 images and 50 MiB and sends verified originals through the server for pinning.
 
-Use PNG, JPEG, GIF or WebP up to 10 MiB and 40 million pixels each. The maximum supply including copies is 10,000 for hosted website or local uploads and 500 for chat or IPFS image uploads. Chat keeps attachment order. Website imports sort by path, ignoring case, and skip hidden files. The first image starts as the cover. A copy shares its image’s custom metadata. Missing names use your prefix and sequential item numbers.
+Use PNG, JPEG, GIF or WebP up to 15 MiB and 40 million pixels each. The maximum supply including copies is 10,000 for hosted website or local uploads and 500 for chat or IPFS image uploads. Chat keeps attachment order. Website imports sort by path, ignoring case, and skip hidden files. The first image starts as the cover. A copy shares its image’s custom metadata. Missing names use your prefix and sequential item numbers.
 
 Each connector request must fit 256 KiB including the JSON-RPC envelope, inline metadata and attachment references. For larger requests use the website link or attach a metadata file.
 

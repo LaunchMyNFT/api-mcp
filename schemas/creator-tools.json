@@ -1944,7 +1944,7 @@
         "openWorldHint": true,
         "idempotentHint": false
       },
-      "description": "Chat attachments and HTTPS links only. Never pass local paths. Stage privately using a request_upload or prepare_extension id. Use either native chat attachments including optional JSON/CSV files or creator-supplied public HTTPS image URLs. Optionally provide inline metadata in image order. Support 1–50 images up to 10 MiB each, 50 MiB total. For larger sets give the website link. Review with inspect_draft. Only publish_draft releases artwork.",
+      "description": "Chat attachments and HTTPS links only. Never pass local paths. Stage privately using a request_upload or prepare_extension id. Use either native chat attachments including optional JSON/CSV files or creator-supplied public HTTPS image URLs. Optionally provide inline metadata in image order. Support 1–50 images up to 15 MiB each, 50 MiB total. For larger sets give the website link. Review with inspect_draft. Only publish_draft releases artwork.",
       "_meta": {
         "openai/fileParams": [
           "files"
