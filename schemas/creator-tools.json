@@ -1819,12 +1819,12 @@
     },
     {
       "name": "add_nft",
-      "title": "Ask the creator to add an NFT",
+      "title": "Add NFTs to an existing Core collection",
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false
       },
-      "description": "Returns a link for the creator to choose the file and mint in their wallet. Check the request later with owner_request. The hosted wallet never mints or becomes a Core update delegate.",
+      "description": "Mint directly into the creator's wallet without a new sale or page. Supply draft for private staging of 1–10 NFTs including copies. Use that id through publish_draft after explicit approval, then share the private link for the owner to review, sign and pay per NFT. Check upload_status. Omit draft only for a manual single-file mint link tracked with owner_request. The agent never mints or receives update authority.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -1833,7 +1833,30 @@
         ],
         "properties": {
           "collectionId": {
-            "type": "string"
+            "type": "string",
+            "description": "Direct LMNFT page ID from list_my_collections."
+          },
+          "draft": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "symbol",
+              "itemName",
+              "description"
+            ],
+            "description": "Use for agent-prepared artwork. Supply a symbol (10 bytes), default name prefix (64 bytes) and description (1–250 characters). Set exact names in the draft. Royalties come from the collection.",
+            "properties": {
+              "symbol": {
+                "type": "string"
+              },
+              "itemName": {
+                "type": "string",
+                "description": "Name prefix, e.g. Cat #"
+              },
+              "description": {
+                "type": "string"
+              }
+            }
           },
           "walletRef": {
             "type": "string",
@@ -1849,7 +1872,7 @@
         "readOnlyHint": false,
         "destructiveHint": false
       },
-      "description": "Prepare a 24-hour artwork request for a new collection. To extend use prepare_extension instead. For ZIPs or large sets, unzip locally and drop the folder on the private link, never split it across chat messages. Use its id with upload_artwork for approved chat attachments or public image URLs. Otherwise give the creator the private link to drop images with optional JSON or CSV into private staging. Check upload_status afterward. For a local folder with shell access use prepare_upload instead of the link.",
+      "description": "Prepare a 24-hour artwork request for a new collection. For existing Core collections use add_nft with draft to mint into the creator wallet or prepare_extension to create a separate sale. For ZIPs or large sets, unzip locally and drop the folder on the private link, never split it across chat messages. Use its id with upload_artwork for approved chat attachments or public image URLs. Otherwise give the creator the private link to drop images with optional JSON or CSV into private staging. Check upload_status afterward. For a local folder with shell access use prepare_upload instead of the link.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -1891,7 +1914,7 @@
         "readOnlyHint": false,
         "destructiveHint": false
       },
-      "description": "For an existing creator-owned Core collection, use this instead of request_upload. Creates a 24-hour private upload link bound to the original collection and royalty split. Supply the original LMNFT collectionId, name and itemName (64 bytes each), symbol (10 bytes), description (1–250 characters) and mint order. Stage and review files as usual. After approved publication, give the same link to the owner to sign and pay for a new closed mint page. No agent signature or automatic minting.",
+      "description": "Create a separate sale for an existing creator-owned Core collection. To mint directly to the owner use add_nft with draft instead. Creates a 24-hour private upload link bound to the original collection and royalty split. Supply the original LMNFT collectionId, name and itemName (64 bytes each), symbol (10 bytes), description (1–250 characters) and mint order. Stage and review files as usual. After approved publication, give the same link to the owner to sign and pay for a new closed mint page. No agent signature or automatic minting.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -1944,7 +1967,7 @@
         "openWorldHint": true,
         "idempotentHint": false
       },
-      "description": "Chat attachments and HTTPS links only. Never pass local paths. Stage privately using a request_upload or prepare_extension id. Use either native chat attachments including optional JSON/CSV files or creator-supplied public HTTPS image URLs. Optionally provide inline metadata in image order. Support 1–50 images up to 15 MiB each, 50 MiB total. For larger sets give the website link. Review with inspect_draft. Only publish_draft releases artwork.",
+      "description": "Chat attachments and HTTPS links only. Never pass local paths. Stage privately using a request_upload, prepare_extension or staged add_nft id. Use either native chat attachments including optional JSON/CSV files or creator-supplied public HTTPS image URLs. Optionally provide inline metadata in image order. Support 1–50 images up to 15 MiB each, 50 MiB total. For larger sets give the website link. Review with inspect_draft. Only publish_draft releases artwork.",
       "_meta": {
         "openai/fileParams": [
           "files"
@@ -1959,7 +1982,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "An unused request_upload id from this app and creator."
+            "description": "An unused artwork request id from this app and creator."
           },
           "files": {
             "type": "array",
@@ -2072,7 +2095,7 @@
         "destructiveHint": false,
         "openWorldHint": true
       },
-      "description": "Coding agents with local file and shell access only. Prepare and repair image files and optional same-stem JSON sidecars locally. Run the official local helper's check on the approved folder. With the request_upload or prepare_extension id, pass its exact count, bytes and manifestHash after confirming the creator, cover, order and copies. Reserves this request for private staging in R2. No local paths, file bytes or chat attachments. For a folder on the creator's computer, only a coding agent with local file and shell access may use prepare_upload and complete_upload. Use the official helper from https://github.com/LaunchMyNFT/api-mcp/blob/main/docs/local-artwork.md. Never ask a chat user to run shell commands, paste credentials or expose a folder online. ",
+      "description": "Coding agents with local file and shell access only. Prepare and repair image files and optional same-stem JSON sidecars locally. Run the official local helper's check on the approved folder. With the request_upload, prepare_extension or staged add_nft id, pass its exact count, bytes and manifestHash after confirming the creator, cover, order and copies. Reserves this request for private staging in R2. No local paths, file bytes or chat attachments. For a folder on the creator's computer, only a coding agent with local file and shell access may use prepare_upload and complete_upload. Use the official helper from https://github.com/LaunchMyNFT/api-mcp/blob/main/docs/local-artwork.md. Never ask a chat user to run shell commands, paste credentials or expose a folder online. ",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,
@@ -2085,7 +2108,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "Fresh request_upload or prepare_extension id. Repeat the same request to resume."
+            "description": "Fresh request_upload, prepare_extension or staged add_nft id. Repeat the same request to resume."
           },
           "count": {
             "type": "integer",
@@ -2136,7 +2159,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "The original request_upload or prepare_extension id, never a filename or transfer code."
+            "description": "The original request_upload, prepare_extension or staged add_nft id, never a filename or transfer code."
           },
           "walletRef": {
             "type": "string",
@@ -2588,7 +2611,7 @@
       "annotations": {
         "readOnlyHint": true
       },
-      "description": "Read an upload requested by this connection. For a ready extension, return the owner link. Only a new collection can use launch_collection after approval.",
+      "description": "Read an upload requested by this connection. For add_nft drafts and extensions return the private owner link when ready. For add_nft check the confirmed count separately from publication. Only a new collection can use launch_collection after approval.",
       "inputSchema": {
         "type": "object",
         "additionalProperties": false,

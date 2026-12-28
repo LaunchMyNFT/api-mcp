@@ -300,3 +300,13 @@ test('the connector tables and tool reference match the snapshots', () => {
   const result = spawnSync(process.execPath, [script, '--check'], { encoding: 'utf8' })
   assert.equal(result.status, 0, result.stderr)
 })
+
+test('Creator supports staged direct mints and the original manual add_nft link', () => {
+  const add = JSON.parse(file('schemas/creator-tools.json')).tools.find(t => t.name === 'add_nft')
+  assert.deepEqual(add.inputSchema.required, ['collectionId'])
+  const draft = add.inputSchema.properties.draft
+  assert.deepEqual([...draft.required].sort(), ['description', 'itemName', 'symbol'])
+  assert.equal(draft.additionalProperties, false)
+  assert.match(file('docs/creator.md'), /directMint\.confirmed/)
+  assert.match(file('docs/local-artwork.md'), /directMint\.ownerLink/)
+})

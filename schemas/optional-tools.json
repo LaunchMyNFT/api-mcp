@@ -10,6 +10,6 @@
     "publish_draft"
   ],
   "standardDescriptions": {
-    "request_upload": "Prepare a 24-hour artwork request for a new collection. To extend use prepare_extension instead. For ZIPs or large sets, unzip locally and drop the folder on the private link, never split it across chat messages. Use its id with upload_artwork for approved chat attachments or public image URLs. Otherwise give the creator the private link to drop images with optional JSON or CSV into private staging. Check upload_status afterward."
+    "request_upload": "Prepare a 24-hour artwork request for a new collection. For existing Core collections use add_nft with draft to mint into the creator wallet or prepare_extension to create a separate sale. For ZIPs or large sets, unzip locally and drop the folder on the private link, never split it across chat messages. Use its id with upload_artwork for approved chat attachments or public image URLs. Otherwise give the creator the private link to drop images with optional JSON or CSV into private staging. Check upload_status afterward."
   }
 }
