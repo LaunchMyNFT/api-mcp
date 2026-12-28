@@ -232,6 +232,31 @@ If sponsorship is configured but unavailable, the hosted connector stops before 
 
 Buyers still pay for mints. The creator signs and pays for adding an NFT. Withdrawals and bounty rewards are outside sponsorship.
 
+### Add a few NFTs directly to your wallet
+
+> Add two NFTs to my existing Core collection and mint them to my wallet. Keep my original sale unchanged. Show me the names, traits and artwork before publishing anything.
+
+Check management approval and select the original page with `list_my_collections`. The creator must own the page and mint machine and control the Core collection. For up to 10 NFTs including copies, call `add_nft` with a `draft`.
+
+```json
+{
+  "collectionId": "<direct LMNFT page ID>",
+  "draft": {
+    "symbol": "ORC",
+    "itemName": "Orchard #",
+    "description": "Two new pieces from the Orchard series"
+  }
+}
+```
+
+Use the returned ID for private staging by chat, website or local helper. Confirm exact names or a starting number with the creator. Default numbering starts at 1 for this batch. Check copies and inherited royalties, validate the draft and obtain explicit approval before `publish_draft`.
+
+Share `directMint.ownerLink` privately. The creator reviews each item on that link and signs one transaction per NFT. The site fee is 0.004 SOL each plus account rent and network fees. These mints go directly to the creator. They leave the original sale, mint counter and delegates unchanged.
+
+Use `upload_status` and compare `directMint.confirmed` with `directMint.count`. A ready draft means the files are public. If `pending` is positive, use **Check mint** on the same link before retrying. The request needs an active connection and expires after 24 hours. If it becomes unavailable, check the wallet and transaction history before starting another request.
+
+Omit `draft` for a manual single-file mint and track that handoff with `owner_request`. Use `prepare_extension` only when the creator wants a separate mint page.
+
 ### Extend an existing Core collection
 
 > Extend my existing Core collection with 50 new images. Confirm my wallet and the parent, check earlier names on Volt, and give me a private upload link. Show me the draft before publishing.
@@ -328,7 +353,7 @@ The website continues large transfers automatically while the page is open. The 
 | Create a replacement lookup table | `new_lookup_table` | Check the need for a replacement and rent. Retain the same `operationId` on retries |
 | Configure referrals | `referrals` | Confirm the share and eligibility. Pass the existing `requireReferrerMinted` value unless changing it |
 | Freeze or unfreeze | `freeze` | Confirm the desired state for the entire Core collection |
-| Add an item | `add_nft` | The creator chooses the file and signs the mint through the returned link |
+| Add NFTs | `add_nft` | Supply `draft` for up to 10 direct mints and return the owner link. Omit it for a manual single-file mint |
 | Manage a bounty | `mint_bounty` | Check filters, funding, reward and existing bounty ID |
 | Reveal | `reveal` | If `needsOwner` is true, use `ask_owner` with `{"type":"allowReveal"}` as the action and wait for consent. Explain permanence |
 | Return SOL | `withdraw` | Destination is the creator's wallet. Supply a decimal string for `sol`. Omitting it requests the available balance after fees |
